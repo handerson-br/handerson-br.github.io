@@ -176,7 +176,10 @@ function setPic(im,auto){const w0=im.naturalWidth||im.width,h0=im.naturalHeight|
  const I=new Float64Array((w+1)*(h+1)),lo=med*.75;for(let y=0;y<h;y++){let r=0;for(let x=0;x<w;x++){r+=Math.max(lo,G[y*w+x]);I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+r}}
  const R=Math.round(Math.max(w,h)/12);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=Math.max(0,x-R),b=Math.min(w,x+R),e=Math.max(0,y-R),f=Math.min(h,y+R),q=w+1;G[y*w+x]/=(I[f*q+b]-I[e*q+b]-I[f*q+a]+I[e*q+a])/((b-a)*(f-e))}
  raw={w,h,G};if(auto)autoDetect()}
-function autoDetect(){const{w,h,G}=raw;st.thr=55;const m=G.map(v=>v<.55?1:0),hz=new Uint16Array(w*h),hist=new Float64Array(200)
+function autoDetect(){const{w,h,G}=raw;
+ // limiar entre o traço e o papel (Otsu), para aceitar paredes cinza
+ {const H=new Float64Array(101);let N=0,S=0;for(const v of G){const i=Math.max(0,Math.min(100,v*100|0));H[i]++;N++;S+=i}let n=0,s=0,b=0,T=55;for(let i=0;i<100;i++){n+=H[i];s+=i*H[i];if(!n||n==N)continue;const q=n*(N-n)*(s/n-(S-s)/(N-n))**2;if(q>b){b=q;T=i}}st.thr=Math.max(55,Math.min(80,Math.round(T/5)*5))}
+ const m=G.map(v=>v<st.thr/100?1:0),hz=new Uint16Array(w*h),hist=new Float64Array(200)
  for(let y=0;y<h;y++)for(let x=0;x<w;){if(!m[y*w+x]){x++;continue}let e=x;while(e<w&&m[y*w+e])e++;for(let z=x;z<e;z++)hz[y*w+z]=e-x;x=e}
  let tot=0;for(let x=0;x<w;x++)for(let y=0;y<h;){if(!m[y*w+x]){y++;continue}let e=y;while(e<h&&m[e*w+x])e++;for(let z=y;z<e;z++){const t=Math.min(199,hz[z*w+x],e-y);hist[t]++;tot++}y=e}
  let c=0,p=0;while(p<199&&(c+=hist[p])<tot*.8)p++
