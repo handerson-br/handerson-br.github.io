@@ -55,7 +55,17 @@ input[type=range]{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:
 <p class="dim">Mantém o vento e gira a casa em passos de 45°. Pode levar cerca de um minuto. Trate diferenças de até 5 pontos como empate.</p>
 <button id="test">Testar 8 posições</button>
 <div class="bars" id="pos"></div>
+<button id="orig" hidden></button>
 </div></div>
+<style>
+#arq{margin-top:28px}#arq h3{font-size:18px;margin:18px 0 6px}#arq ul{margin:0;padding-left:20px;max-width:75ch}#arq li{margin-bottom:6px}
+.sg{border-top:1.5px solid var(--line);padding:12px 0;max-width:75ch}.sg p{margin:2px 0 6px}.hd{display:flex;justify-content:space-between;gap:12px;font-size:18px;line-height:1.25}.hd strong{color:var(--cool);white-space:nowrap}
+.ck{display:flex;gap:10px;align-items:center;min-height:44px}.ck input{width:22px;height:22px;accent-color:var(--ink);flex:none}
+</style>
+<div id="arq"><h2>Como melhorar esta planta</h2>
+<p class="dim" style="max-width:68ch">Encontra os ambientes abafados, testa mudanças com o vento escolhido e mostra as que mais ajudam: janelas, passagens de ar, integração de ambientes e mudança de paredes internas. Leva de um a dois minutos. O contorno da casa não muda. Dê nome aos ambientes antes (Quarto, Cozinha, Banheiro), porque isso evita ideias como ligar a cozinha ao quarto.</p>
+<label class="ck"><input type="checkbox" id="fac" checked>Permitir abrir ou alargar janelas na fachada (desmarque para apartamento)</label>
+<button id="sug" class="main">Analisar e sugerir</button><div id="out" aria-live="polite"></div></div>
 <style>
 #fix{margin-top:28px;display:grid;grid-template-columns:minmax(0,1fr);gap:24px}@media(min-width:760px){#fix{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .po{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;width:100%;padding:8px 12px;font-weight:500;align-items:center}
@@ -79,7 +89,7 @@ input[type=range]{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:
 {
 // ================= Solver (também roda em Web Workers) =================
 // Unidades: células e passos. O vento livre vale U0 células/passo, então a velocidade real é só uma escala.
-function makeSim(W,H,s0,ins,ang,plain,U0=1){
+function makeSim(W,H,s0,ins,ang,plain,U0=1,init){
  const N=W*H,NU=.03*U0,DR=.01*U0,F=()=>new Float64Array(N),s=Uint8Array.from(s0),wx=-Math.sin(ang)*U0,wy=Math.cos(ang)*U0
  let u=F(),v=F(),a=F(),b=F(),p=F(),d=F(),q=F(),X=F(),Y=F(),C=F(),cnt=F(),acc=F(),k=0,t=0
  const inside=[];for(let n=0;n<N;n++)if(ins[n]&&!s[n])inside.push(n)
@@ -87,6 +97,7 @@ function makeSim(W,H,s0,ins,ang,plain,U0=1){
  for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(!i||!j||i==W-1||j==H-1)s[j*W+i]=side(i,j)>e?3:2
  for(let j=1;j<H-1;j++)for(let i=1;i<W-1;i++){const n=j*W+i;if(s[n])continue;let c=0;for(const m of[n-1,n+1,n-W,n+W])c+=s[m]!=1&&s[m]!=3;cnt[n]=c?1.8/c:0}
  for(let n=0;n<N;n++)if(!ins[n]&&s[n]!=1){u[n]=wx;v[n]=wy}
+ if(init){u.set(init.u);v.set(init.v);p.set(init.p);for(let n=0;n<N;n++)if(s[n]==1||s[n]==3)p[n]=0}
  const at=(f,x,y)=>{x=x<0?0:x>W-1.001?W-1.001:x;y=y<0?0:y>H-1.001?H-1.001:y;const i=x|0,j=y|0,n=j*W+i,g=x-i,h=y-j;return(f[n]*(1-g)+f[n+1]*g)*(1-h)+(f[n+W]*(1-g)+f[n+W+1]*g)*h}
  const adv=(f,out,isU)=>{q.set(f);out.set(f)
   for(let j=1;j<H-1;j++)for(let i=1;i<W-1;i++){const n=j*W+i;if(s[n])continue
@@ -100,7 +111,7 @@ function makeSim(W,H,s0,ins,ang,plain,U0=1){
   const face=(w,n,o)=>{if(w===0)return 0;const c=w>0?n-o:n,f=w>0?n:n-o,g=w>0?n-2*o:n+o,x=C[f]-C[c],y=g>=0&&g<N?C[c]-C[g]:0;return w*(C[c]+.5*(1-Math.abs(w)*h)*(x*y>0?2*x*y/(x+y):0))}
   for(let r=0;r<S;r++){for(let j=1;j<H;j++)for(let n=j*W+1,z=j*W+W;n<z;n++){a[n]=face(u[n],n,1);b[n]=face(v[n],n,W)}
    for(let j=1;j<H-1;j++)for(let n=j*W+1,z=j*W+W-1;n<z;n++)if(!s[n])C[n]-=h*(a[n+1]-a[n]+b[n+W]-b[n]-C[n]*(u[n+1]-u[n]+v[n+W]-v[n]))}}
- const o={W,H,s,U0,acc,inside,get u(){return u},get v(){return v},C,get k(){return k},get t(){return t},at,
+ const o={W,H,s,U0,acc,inside,get u(){return u},get v(){return v},p,C,get k(){return k},get t(){return t},at,
   fresh(){C.fill(0);for(const n of inside)C[n]=1;for(let j=1;j<H-1;j++)for(let n=j*W+1;n<j*W+W-1;n++)if(s[n]==1&&(ins[n-1]||ins[n+1]||ins[n-W]||ins[n+W]))C[n]=0},
   mean(){acc.fill(0);k=0},
   step(){t++
@@ -122,8 +133,8 @@ function makeSim(W,H,s0,ins,ang,plain,U0=1){
  o.fresh();return o}
 const WARM=800,AVG=320
 const work=`${makeSim}
-onmessage=e=>{const{W,H,s,ins,ang,id,WARM,AVG}=e.data,S=makeSim(W,H,s,ins,ang,1);for(let i=0;i<WARM;i++)S.step();S.mean();for(let i=0;i<AVG;i++)S.step()
-const r=new Float32Array(W*H);for(const n of S.inside)r[n]=S.acc[n]/S.k/S.U0;postMessage({id,r},[r.buffer])}`
+onmessage=e=>{const{W,H,s,ins,ang,id,warm,avg,init,state}=e.data,S=makeSim(W,H,s,ins,ang,1,1,init);for(let i=0;i<warm;i++)S.step();S.mean();for(let i=0;i<avg;i++)S.step()
+const r=new Float32Array(W*H);for(const n of S.inside)r[n]=S.acc[n]/S.k/S.U0;postMessage({id,r,st:state?{u:Float32Array.from(S.u),v:Float32Array.from(S.v),p:Float32Array.from(S.p)}:null})}`
 // ================= Estado =================
 const $=i=>document.getElementById(i),nf=(x,d=1)=>x.toFixed(d).replace('.',',')
 const KEY='vento-planta-1',P0=110,MG=42,THRESH=.25,CR=22 // CR: células do domínio fora da tela
@@ -199,10 +210,10 @@ function build(){const{w,h}=raw,{m,B,ok}=detect();if(!ok){sim=null;$('msg').text
  const grow=()=>{for(let i=0;i<q.length;i++)for(const z of[q[i]-1,q[i]+1,q[i]-W,q[i]+W])if(free[z]&&!lab[z]){lab[z]=lab[q[i]];q.push(z)}};grow()
  const rest=new Uint8Array(N);for(let n=0;n<N;n++)rest[n]=free[n]&&!lab[n];const R=comps(rest,W,H);for(let n=0;n<N;n++)if(R.id[n]&&R.L[R.id[n]-1].n*dx*dx>1)lab[n]=1e4+R.id[n]
  const by=new Map();for(let n=0;n<N;n++)if(lab[n]){let r=by.get(lab[n]);if(!r)by.set(lab[n],r={id:lab[n],c:[],sx:0,sy:0});r.c.push(n);r.sx+=n%W;r.sy+=n/W|0}
- rooms=[...by.values()].filter(r=>r.c.length*dx*dx>.8);grid={W,H,s,ins,cs,X0,Y0,dx,B}
+ rooms=[...by.values()].filter(r=>r.c.length*dx*dx>.8);grid={W,H,s,s0:s,ins,cs,X0,Y0,dx,B}
  for(const r of rooms){const mx=r.sx/r.c.length,my=r.sy/r.c.length;let best=1e9,x0=1e9,x1=0;for(const n of r.c){x0=Math.min(x0,n%W);x1=Math.max(x1,n%W);r.w=x1-x0+1;const e=(n%W-mx)**2+((n/W|0)-my)**2;if(e<best){best=e;r.x=n%W;r.y=n/W|0}}}
  rooms.sort((a,b)=>Math.round((a.y-b.y)/12)||a.x-b.x);rooms.forEach((r,i)=>{r.name='';const set=new Set(r.c);for(const[x,y,t]of st.names)if(set.has(((y-Y0)/cs|0)*W+((x-X0)/cs|0)))r.name=r.name||t;r.name=r.name||'Ambiente '+(i+1)})
- stopTest();tested=[];$('pos').innerHTML='';startSim();save()}
+ stopTest();clearSug();applied=null;$('orig').hidden=true;tested=[];$('pos').innerHTML='';startSim();save()}
 const rel=()=>mod(st.wind-st.north)
 function startSim(){if(!grid)return;sim=makeSim(grid.W,grid.H,grid.s,grid.ins,rel()*Math.PI/180);seed();warm=false
  const cv=$('cv');cv.style.aspectRatio=(grid.W-2*CR)+'/'+(grid.H-2*CR);mkBuf();list();ui()}
@@ -210,26 +221,96 @@ let warm=false,buf,bx,img,px
 function mkBuf(){buf=document.createElement('canvas');buf.width=grid.W*2;buf.height=grid.H*2;bx=buf.getContext('2d',{willReadFrequently:true});img=bx.createImageData(buf.width,buf.height);px=new Uint32Array(img.data.buffer)}
 // ================= Avaliação =================
 const field=()=>{const r=new Float32Array(grid.W*grid.H),k=Math.max(1,sim.k)*sim.U0;for(const n of sim.inside)r[n]=sim.acc[n]/k;return r}
-function rate(f){let ok=0,all=0;const R=rooms.map(r=>{let a=0,m=0;for(const n of r.c){const v=f[n]*st.spd;m+=v;a+=v>=THRESH}ok+=a;all+=r.c.length;return{p:a/r.c.length*100,v:m/r.c.length}});return{R,p:all?ok/all*100:0}}
+function rate(f,s=grid.s){let ok=0,all=0;const R=rooms.map(r=>{let a=0,m=0,q=0;for(const n of r.c){if(s[n]==1)continue;q++;const v=f[n]*st.spd;m+=v;a+=v>=THRESH}ok+=a;all+=q;q=q||1;return{p:a/q*100,v:m/q}});return{R,p:all?ok/all*100:0}}
 const word=p=>p>=65?'favorável':p>=40?'parcialmente favorável':'desfavorável',col=p=>p>=65?'var(--cool)':p>=40?'#d99a2b':'var(--hot)'
 function list(){$('rooms').innerHTML=rooms.map((r,i)=>`<div class="rm"><label class="nm"><span class="dim">${i+1}</span><input type="text" id="rn${i}" maxlength="24" aria-label="Nome do ambiente ${i+1}"></label><b id="rv${i}"></b><div class="tr"><i id="rb${i}"></i></div></div>`).join('')
- rooms.forEach((r,i)=>{const e=$('rn'+i);e.value=r.name;e.onchange=()=>{r.name=e.value.trim()||'Ambiente '+(i+1);e.value=r.name;const x=(r.x+.5)*grid.cs+grid.X0,y=(r.y+.5)*grid.cs+grid.Y0,set=new Set(r.c);st.names=st.names.filter(([a,b])=>!set.has(((b-grid.Y0)/grid.cs|0)*grid.W+((a-grid.X0)/grid.cs|0)));st.names.push([x,y,r.name]);save();paint()}})}
+ rooms.forEach((r,i)=>{const e=$('rn'+i);e.value=r.name;e.onchange=()=>{r.name=e.value.trim()||'Ambiente '+(i+1);e.value=r.name;const x=(r.x+.5)*grid.cs+grid.X0,y=(r.y+.5)*grid.cs+grid.Y0,set=new Set(r.c);st.names=st.names.filter(([a,b])=>!set.has(((b-grid.Y0)/grid.cs|0)*grid.W+((a-grid.X0)/grid.cs|0)));st.names.push([x,y,r.name]);save();paint();if(baseF){stopTest();clearSug()}}})}
 function stats(){if(!sim||!rooms.length){$('verd').textContent='Sem ambientes detectados';$('why').textContent='Verifique se as paredes externas estão completas.';return}
  const e=rate(field()),done=warm&&sim.k>200,wait=st.play?'Calculando o fluxo…':'Simulação pausada';$('verd').textContent=done?`Posição ${word(e.p)}`:wait
  $('why').textContent=done?`${Math.round(e.p)}% da área interna recebe brisa perceptível com vento de ${nf(st.spd)} m/s.`:st.play?'O resultado aparece quando o vento se estabiliza.':'Toque em Continuar para calcular.'
  e.R.forEach((r,i)=>{$('rv'+i).textContent=done?nf(r.v,2)+' m/s':'…';const b=$('rb'+i);b.style.width=(done?Math.max(2,r.p):0)+'%';b.style.background=col(r.p)})
  const w=e.R.map((r,i)=>[r.p,rooms[i].name]).filter(r=>r[0]<40).map(r=>r[1]);if(done&&w.length)$('why').textContent+=' Mais abafado: '+w.join(', ')+'.'}
-function stopTest(){runId++;workers.forEach(w=>w.terminate());workers=[];busy=0;$('test').disabled=false;$('test').textContent='Testar 8 posições'}
-function test(){stopTest();const id=runId,a0=rel(),jobs=[...Array(8)].map((_,i)=>mod(a0+i*45)),tot=8;let done=0;tested=[];busy=1;$('test').disabled=true
- const tell=()=>$('test').textContent=`Testando ${done} de ${tot}…`;tell()
- const url=URL.createObjectURL(new Blob([work],{type:'text/javascript'})),n=Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1))
- for(let k=0;k<n;k++){let w;try{w=new Worker(url)}catch{fail();return}
-  const next=()=>{const ang=jobs.shift();if(ang==null){w.terminate();return}w.postMessage({W:grid.W,H:grid.H,s:grid.s,ins:grid.ins,ang:ang*Math.PI/180,id:ang,WARM,AVG})}
-  w.onmessage=e=>{if(id!=runId)return;tested.push({a:e.data.id,f:e.data.r});done++;tell();if(done==tot)stopTest();showTest();next()};w.onerror=()=>{if(id==runId)fail()};workers.push(w);next()}
- function fail(){stopTest();$('test').textContent='Não consegui testar. Tentar de novo'}}
+function stopTest(){runId++;workers.forEach(w=>w.terminate());workers=[];busy=0;for(const[b,t]of[['test','Testar 8 posições'],['sug','Analisar e sugerir']]){$(b).disabled=false;$(b).textContent=t}}
+// roda trabalhos em paralelo; each(resultado) a cada um, devolve promessa (rejeita se falhar, nunca resolve se cancelado)
+function pool(jobs,each){const id=runId,url=URL.createObjectURL(new Blob([work],{type:'text/javascript'})),n=Math.min(jobs.length,Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1)));let left=jobs.length,q=jobs.slice()
+ return new Promise((ok,no)=>{if(!left)return ok();for(let k=0;k<n;k++){let w;try{w=new Worker(url)}catch(e){no(e);return}
+  const next=()=>{const J=q.shift();if(!J){w.terminate();return}w.postMessage({W:grid.W,H:grid.H,ins:grid.ins,s:grid.s,ang:rel()*Math.PI/180,warm:WARM,avg:AVG,...J})}
+  w.onmessage=e=>{if(id!=runId)return;each(e.data);next();if(!--left)ok()};w.onerror=e=>{if(id==runId)no(e)};workers.push(w);next()}})}
+const lock=()=>{busy=1;$('test').disabled=$('sug').disabled=true}
+function test(){stopTest();lock();const a0=rel();let done=0;tested=[];const tell=()=>$('test').textContent=`Testando ${done} de 8…`;tell()
+ pool([...Array(8)].map((_,i)=>{const a=mod(a0+i*45);return{id:a,ang:a*Math.PI/180}}),d=>{tested.push({a:d.id,f:d.r});done++;tell();showTest()}).then(()=>{stopTest();showTest()},()=>{stopTest();$('test').textContent='Não consegui testar. Tentar de novo'})}
+// ================= Arquiteto: diagnóstico e soluções =================
+let sugs=[],baseF=null,applied=null
+const SIDE=['de cima','da direita','de baixo','da esquerda'],side=k=>`parede ${dname(mod(k*90+st.north)).toLowerCase()} (${SIDE[k]} na planta)`
+const isBath=n=>/banh|bwc|\bwc\b|lavabo|sanit/i.test(n),isBed=n=>/quarto|su[ií]te|dorm/i.test(n),isKit=n=>/coz|servi/i.test(n)
+// trechos de parede: orientação v (vertical) ou h, posição a0..a1 (espessura), extensão b0..b1, ambientes dos dois lados (-1 = fora)
+function walls(){const{W,H,ins,dx}=grid,s=grid.s0,mx=Math.max(2,Math.ceil(.45/dx)),ix=new Map(rooms.map((r,i)=>[r.id,i])),out=[]
+ const who=n=>s[n]==1?-2:!ins[n]?-1:ix.has(lab[n])?ix.get(lab[n]):-2
+ for(const v of[1,0]){const A=v?W:H,B=v?H:W,at=(a,b)=>v?b*W+a:a*W+b;let open=[]
+  for(let b=1;b<B-1;b++){const now=[];for(let a=1;a<A-1;a++){if(s[at(a,b)]!=1||s[at(a-1,b)]==1)continue;let e=a;while(e<A-1&&s[at(e+1,b)]==1)e++
+    const L=who(at(a-1,b)),R=who(at(e+1,b));if(e-a<mx&&L!=R&&L>-2&&R>-2){const g=open.find(o=>o.L==L&&o.R==R&&Math.abs(o.a0-a)<2&&Math.abs(o.a1-e)<2&&o.b1==b-1);if(g){g.b1=b;g.a0=Math.min(g.a0,a);g.a1=Math.max(g.a1,e);now.push(g)}else{const o={v,L,R,a0:a,a1:e,b0:b,b1:b};out.push(o);now.push(o)}}a=e}
+   open=now}}
+ return out.filter(o=>(o.b1-o.b0+1)*dx>=.3)}
+const op=(val,o,b0,b1,sh=0)=>o.v?[val,o.a0+sh,b0,o.a1+sh,b1]:[val,b0,o.a0+sh,b1,o.a1+sh]
+const patch=ops=>{const s=Uint8Array.from(grid.s0),W=grid.W;for(const[v,x0,y0,x1,y1]of ops)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)s[y*W+x]=v;return s}
+function diagnose(e){const{W,H,ins}=grid,s=grid.s0,a=rel()*Math.PI/180,to=[-Math.cos(a),Math.sin(a),Math.cos(a),-Math.sin(a)].map(x=>x)
+ const into=[Math.cos(a),Math.sin(a),-Math.cos(a),-Math.sin(a)] // quanto cada fachada encara o vento
+ return rooms.map((r,i)=>{if(e.R[i].p>=50)return null;const f=[0,0,0,0];for(const n of r.c)[n-W,n+1,n+W,n-1].forEach((m,k)=>{if(!ins[m]&&s[m]!=1)f[k]++})
+  const on=f.map((c,k)=>c>2?k:-1).filter(k=>k>=0);let t
+  if(!on.length)t='não tem abertura para fora; depende do ar que passa pelos outros ambientes.'
+  else if(!on.some(k=>into[k]>.35))t=`a abertura fica na ${on.map(side).join(' e na ')}, que não recebe o vento de frente.`
+  else t=on.length==1?`o vento chega de frente na ${side(on[0])}, mas falta saída para ele cruzar o ambiente.`:'recebe vento, mas o jato passa por um canto e deixa o resto parado.'
+  return{i,p:e.R[i].p,t}}).filter(Boolean).sort((a,b)=>a.p-b.p)}
+function ideas(e){const{dx,W}=grid,m=x=>Math.max(1,Math.round(x/dx)),nm=i=>rooms[i].name,weak=i=>i>=0?100-e.R[i].p:0,ws=walls(),win=[],wide=[],pass=[],join=[],move=[]
+ for(const o of ws){const len=o.b1-o.b0+1,mid=(o.b0+o.b1)/2|0,ext=o.L<0||o.R<0,q=o.L<0?o.R:o.L,k=o.v?(o.L<0?3:1):(o.L<0?0:2)
+  if(ext){if($('fac').checked&&len*dx>=1.6){const w=m(1.2);for(const f of len*dx>=2.8?[.27,.73]:[.5]){const c=Math.round(o.b0+f*(len-1)),b0=Math.max(o.b0,c-(w>>1));win.push({w:weak(q),kind:'Obra média',t:`Nova janela de 1,2 m: ${nm(q)}`,d:`Na ${side(k)}${len*dx>=2.8?(o.v?(f<.5?', mais para cima':', mais para baixo'):(f<.5?', mais à esquerda':', mais à direita')):''}.`,ops:[op(0,o,b0,b0+w-1)]})}}
+   if($('fac').checked)for(const z of ws)if(z!=o&&z.v==o.v&&z.L==o.L&&z.R==o.R&&Math.abs(z.a0-o.a0)<2&&z.b0>o.b1+m(.3)&&z.b0-o.b1<m(3)&&!ws.some(y=>y!=o&&y!=z&&y.v==o.v&&Math.abs(y.a0-o.a0)<2&&y.b0>o.b1&&y.b1<z.b0)){
+    const g=m(.4),b0=Math.max(o.b0,o.b1-g+1),b1=Math.min(z.b1,z.b0+g-1),was=(z.b0-o.b1-1)*dx;wide.push({w:weak(q),kind:'Obra média',t:`Alargar a janela ou porta: ${nm(q)}`,d:`Na ${side(k)}, de cerca de ${nf(was)} m para ${nf((b1-b0+1)*dx)} m.`,ops:[op(0,o,b0,b1)]})}
+   continue}
+  const A=nm(o.L),B=nm(o.R),w=Math.max(weak(o.L),weak(o.R)),bath=isBath(A)||isBath(B),smell=(isKit(A)&&isBed(B))||(isKit(B)&&isBed(A))
+  if(!bath&&!smell&&len*dx>=1.1){const g=m(.9),b0=Math.max(o.b0,mid-(g>>1));pass.push({w,kind:'Obra leve',t:`Passagem de ar entre ${A} e ${B}`,d:'Vão de 0,9 m na parede interna: cobogó, veneziana ou porta vazada.',ops:[op(0,o,b0,b0+g-1)]})}
+ }
+ // integrar: a mesma linha de parede de um ambiente social com os vizinhos do outro lado
+ const okJ=i=>i>=0&&!isBed(nm(i))&&!isBath(nm(i)),had=new Set()
+ for(const K of['L','R'])for(const o of ws){const Q=K=='L'?'R':'L';if(!okJ(o.L)||!okJ(o.R))continue;const G=ws.filter(z=>z.v==o.v&&z[K]==o[K]&&okJ(z[Q])&&Math.abs(z.a0-o.a0)<2).sort((a,b)=>a.b0-b.b0),sum=G.reduce((t,z)=>t+z.b1-z.b0+1,0),key=G.map(z=>ws.indexOf(z)).join()
+  if(sum*dx<1.8||had.has(key))continue;had.add(key);const c=m(.25),b0=G[0].b0+c,b1=G[G.length-1].b1-c,no=[...new Set(G.map(z=>nm(z[Q])))]
+  join.push({w:Math.max(weak(o[K]),...G.map(z=>weak(z[Q]))),kind:'Obra pesada',t:`Integrar ${nm(o[K])} com ${no.join(' e ')}`,d:`Retirar cerca de ${nf((sum-2*c)*dx)} m de parede interna, deixando um ambiente aberto.`,ops:G.map(z=>op(0,z,Math.max(z.b0,b0),Math.min(z.b1,b1)))})}
+ // mover parede interna: todos os trechos da mesma linha entre os mesmos ambientes andam juntos
+ const seen=new Set();for(const o of ws){if(o.L<0||o.R<0||seen.has(o))continue;const G=ws.filter(z=>z.v==o.v&&z.L==o.L&&z.R==o.R&&Math.abs(z.a0-o.a0)<2);G.forEach(z=>seen.add(z));const b0=Math.min(...G.map(z=>z.b0)),b1=Math.max(...G.map(z=>z.b1));if((b1-b0+1)*dx<1.8)continue
+  for(const sg of[-1,1])for(const mt of[.6,.4]){const sh=sg*Math.max(m(mt),o.a1-o.a0+1),at=(a,b)=>o.v?b*W+a:a*W+b,S=grid.s0;let ok=true;const lose=sg<0?o.L:o.R,win2=sg<0?o.R:o.L
+   for(let a=o.a0+sh;a<=o.a1+sh&&ok;a++){if(S[at(a,b0-1)]!=1||S[at(a,b1+1)]!=1)ok=false;for(let b=b0;b<=b1&&ok;b++)if(S[at(a,b)]==1&&!(a>=o.a0&&a<=o.a1))ok=false}
+   if(!ok)continue;let c=0,edge=sg<0?o.a0-1:o.a1+1;const mb=(b0+b1)>>1;while(S[at(edge+sg*c,mb)]!=1&&c<200)c++;if((c-Math.abs(sh))*dx<(isBath(nm(lose))?1.2:2.2))continue
+   const dir=o.v?(sg<0?3:1):(sg<0?0:2);move.push({w:Math.max(weak(o.L),weak(o.R)),kind:'Obra pesada',t:`Mover a parede entre ${nm(o.L)} e ${nm(o.R)}`,d:`${nf(Math.abs(sh)*dx)} m para ${['cima','a direita','baixo','a esquerda'][dir]}. ${nm(win2)} ganha e ${nm(lose)} perde cerca de ${nf(Math.abs(sh)*dx*(b1-b0+1)*dx)} m².`,ops:[...G.map(z=>op(0,z,z.b0,z.b1)),...G.map(z=>op(1,z,z.b0,z.b1,sh))]});break}}
+ const top=(L,n)=>L.sort((a,b)=>b.w-a.w).slice(0,n);return[...top(win,7),...top(wide,3),...top(pass,5),...top(join,2),...top(move,4)]}
+const clash=(A,B)=>A.ops.some(a=>B.ops.some(b=>a[1]<=b[3]+3&&b[1]<=a[3]+3&&a[2]<=b[4]+3&&b[2]<=a[4]+3))
+async function suggest(){if(!sim||!rooms.length)return;if(applied!=null)apply(null);clearSug();stopTest();lock();const id=runId,say=t=>$('sug').textContent=t;say('Medindo a planta atual…')
+ try{let init;await pool([{id:0,s:grid.s0,state:1}],d=>{baseF=d.r;init=d.st});const e=rate(baseF,grid.s0),C=ideas(e);showSug();let k=0,tot=C.length;say(`Testando ideia 0 de ${tot}…`)
+  await pool(C.map((c,i)=>({id:i,s:c.s=patch(c.ops),init,warm:320,avg:200})),d=>{C[d.id].g=rate(d.r,C[d.id].s).p-e.p;say(`Testando ideia ${++k} de ${tot}…`)})
+  const L=C.filter(c=>c.g>2).sort((a,b)=>b.g-a.g),pick=[];for(const c of L)if(pick.length<3&&!pick.some(q=>clash(q,c)))pick.push(c)
+  // finalistas, sem repetir variações da mesma parede, simulados do zero e por mais tempo
+  const fin=[],num=new Map();for(const c of L){const q=num.get(c.t)||0;if(!q&&fin.length<5){fin.push(c);num.set(c.t,1)}}for(const c of pick)if(!fin.includes(c))fin.push(c)
+  const heavy=q=>['Obra leve','Obra média','Obra pesada'][Math.max(...q.map(c=>['Obra leve','Obra média','Obra pesada'].indexOf(c.kind)))]
+  for(const n of[2,3])if(pick.length>=n){const q=pick.slice(0,n),c={kind:heavy(q),pack:q,t:`Combinar ${n} mudanças`,d:q.map(x=>x.t).join('; ')+'.',ops:q.flatMap(x=>x.ops)};c.s=patch(c.ops);fin.push(c)}
+  k=0;say(`Confirmando 0 de ${fin.length}…`);await pool(fin.map((c,i)=>({id:i,s:c.s})),d=>{fin[d.id].f=d.r;say(`Confirmando ${++k} de ${fin.length}…`)})
+  if(id!=runId)return;sugs=fin;tried=C;stopTest();showSug(true)}
+ catch(err){stopTest();$('sug').textContent='Não consegui analisar. Tentar de novo'}}
+const esc=t=>t.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`)
+let order=[],tried=[]
+function showSug(end){if(!baseF)return;const e=rate(baseF,grid.s0),D=diagnose(e);let o=`<h3>Diagnóstico: ${Math.round(e.p)}% da área com brisa</h3>`
+ o+=D.length?`<ul>${D.map(d=>`<li><b>${esc(rooms[d.i].name)}</b> (${Math.round(d.p)}%): ${esc(d.t)}</li>`).join('')}</ul>`:'<p>Todos os ambientes têm brisa em pelo menos metade da área.</p>'
+ if(end||sugs.length){order=sugs.map(c=>({c,e:rate(c.f,c.s)})).map(x=>({...x,g:x.e.p-e.p})).filter(x=>x.g>=5).sort((a,b)=>b.g-a.g)
+  o+='<h3>Soluções testadas</h3>'+(order.length?order.map((x,i)=>{const up=x.e.R.map((q,j)=>[q.p-e.R[j].p,rooms[j].name]).sort((a,b)=>b[0]-a[0]),dn=up.filter(q=>q[0]<=-10).reverse();return`<div class="sg"><div class="hd"><b>${esc(x.c.t)}</b><strong>+${Math.round(x.g)} pontos</strong></div><p>${esc(x.c.d)}</p><p class="dim">${x.c.kind}. Casa: ${Math.round(e.p)}% → ${Math.round(x.e.p)}%. Mais ganho em ${esc(up[0][1])} (+${Math.round(up[0][0])}).${dn.length?` Piora em ${esc(dn.map(q=>`${q[1]} (−${Math.round(-q[0])})`).join(', '))}.`:''}</p><button data-i="${i}" aria-pressed="${applied==x.c}">${applied==x.c?'Voltar ao original':'Ver na planta'}</button></div>`}).join(''):'<p>Nenhuma mudança testada melhorou pelo menos 5 pontos. Girar a casa ou mudar várias aberturas pode render mais.</p>')
+  const shown=new Set(order.flatMap(x=>[x.c.t,...(x.c.pack||[]).map(q=>q.t)])),rest=[...new Set(tried.map(c=>c.t))].filter(t=>!shown.has(t))
+  if(rest.length)o+=`<p><b>Também testei, com pouco ou nenhum ganho:</b> ${esc(rest.join('; '))}.</p>`
+  if(!tried.some(c=>c.t.startsWith('Mover')))o+='<p>Nenhuma parede interna pôde ser movida sem bater em porta, soltar da parede vizinha ou apertar demais um ambiente.</p>'
+  o+='<p class="dim">Antes de quebrar: a imagem não mostra o que é parede estrutural, pilar ou tubulação. Um arquiteto ou engenheiro precisa confirmar. Em apartamento, a fachada depende do condomínio.</p>'}
+ $('out').innerHTML=o;$('out').querySelectorAll('button').forEach(b=>b.onclick=()=>{const c=order[+b.dataset.i].c;apply(applied==c?null:c);showSug(true);$('cv').scrollIntoView({block:'center'})})}
+function clearSug(){sugs=[];baseF=null;$('out').innerHTML=''}
+function apply(c){stopTest();applied=c;grid.s=c?c.s:grid.s0;tested=[];$('pos').innerHTML='';st.play=true;startSim();$('orig').hidden=!c;$('orig').textContent=c?'Voltar à planta original':''}
+const windChanged=()=>{st.play=true;if(busy||baseF){stopTest();const had=!!baseF;clearSug();if(had)$('out').innerHTML='<p class="dim">O vento mudou. Analise de novo para esta posição.</p>'}startSim();save();showTest()}
 function showTest(){if(!tested.length)return;const L=tested.map(t=>({a:t.a,p:rate(t.f).p,top:mod(st.wind-t.a)})).sort((x,y)=>y.p-x.p||x.top-y.top)
  $('pos').innerHTML=L.map((t,i)=>`<button class="po${i==0&&!busy?' best':''}" data-top="${t.top}"><span>Topo para ${dname(t.top)}${t.top==st.north?' (atual)':''}${i==0&&!busy?', melhor':''}</span><b>${Math.round(t.p)}%</b><span class="tr"><i style="width:${Math.max(2,t.p)}%;background:${col(t.p)}"></i></span></button>`).join('')
- $('pos').querySelectorAll('button').forEach(b=>b.onclick=()=>{st.north=+b.dataset.top;startSim();save();showTest();$('cv').scrollIntoView({block:'center'})})}
+ $('pos').querySelectorAll('button').forEach(b=>b.onclick=()=>{st.north=+b.dataset.top;windChanged();$('cv').scrollIntoView({block:'center'})})}
 // ================= Desenho =================
 const NP=1600,PT=new Float32Array(NP*2),life=new Float32Array(NP)
 function spawn(k){const{W,H}=grid;let x,y,t=0;do{if(k%2&&sim.inside.length){const n=sim.inside[Math.random()*sim.inside.length|0];x=n%W+Math.random();y=(n/W|0)+Math.random()}else{x=1+Math.random()*(W-2);y=1+Math.random()*(H-2)}}while(sim.s[(y|0)*W+(x|0)]&&t++<20);PT[2*k]=x;PT[2*k+1]=y;life[k]=25+Math.random()*80}
@@ -248,6 +329,7 @@ function paint(){const cv=$('cv'),w=cv.clientWidth;if(!w||!grid||!sim)return;con
  g.fillStyle='#1d1513';for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(s[j*W+i]==1){let e=i;while(e<W&&s[j*W+e]==1)e++;g.fillRect(i-.03,j-.03,e-i+.06,1.06);i=e}
  g.strokeStyle='rgba(29,21,19,.6)';g.lineWidth=.38;g.beginPath();const u=sim.u,v=sim.v
  for(let m=0;m<NP;m++){const x=PT[2*m],y=PT[2*m+1],a=sim.at(u,x,y-.5),b=sim.at(v,x-.5,y);if(a*a+b*b<1.2e-3)continue;const z=sim.s[((y-b*2.8)|0)*W+((x-a*2.8)|0)]==1?.8:2.8;g.moveTo(x,y);g.lineTo(x-a*z,y-b*z)}g.stroke()
+ if(applied)for(const[v,x0,y0,x1,y1]of applied.ops){g.strokeStyle=g.fillStyle=v?'#0f7a4d':'#1e68d6';if(v)g.fillRect(x0,y0,x1-x0+1,y1-y0+1);else{g.lineWidth=.8;g.strokeRect(x0-.6,y0-.6,x1-x0+2.2,y1-y0+2.2)}}
  if(preview){g.strokeStyle=preview[0]==1?'#1d1513':'#1e68d6';g.globalAlpha=.7;g.lineWidth=preview[0]==1?1.8:4;g.beginPath();g.moveTo(preview[1],preview[2]);g.lineTo(preview[3],preview[4]);g.stroke();g.globalAlpha=1}
  // rótulos e vento
  g.setTransform(dp,0,0,dp,0,0);const z=w/VW;g.font='600 13px Barlow,sans-serif';g.textAlign='center';g.textBaseline='middle'
@@ -265,14 +347,14 @@ function ui(){for(const k of['wind','north','spd','thr','thk'])$(k).value=st[k];
  $('bar').style.background=`linear-gradient(90deg,${(st.view?SR.map(s=>[1-s[0],...s.slice(1)]).reverse():SB).map(s=>`rgb(${s.slice(1)}) ${s[0]*100}%`)})`
  $('e0').textContent=st.view?'Ar antigo':'Parado';$('e1').textContent=st.view?'':'Brisa a partir do creme';$('e2').textContent=st.view?'Ar novo':'1 m/s ou mais';stats();paint()}
 let tm;const later=f=>{clearTimeout(tm);tm=setTimeout(f,250)}
-for(const k of['wind','north'])$(k).oninput=e=>{st[k]=+e.target.value;ui();later(()=>{st.play=true;startSim();save();showTest()})}
-$('spd').oninput=e=>{st.spd=+e.target.value;ui();showTest();save()}
+for(const k of['wind','north'])$(k).oninput=e=>{st[k]=+e.target.value;ui();later(windChanged)}
+$('spd').oninput=e=>{st.spd=+e.target.value;ui();showTest();showSug();save()}
 $('wm').oninput=e=>{const v=parseFloat(e.target.value);if(v>=3&&v<=80){st.wm=v;later(build)}}
 for(const k of['thr','thk'])$(k).oninput=e=>{st[k]=+e.target.value;ui();later(build)}
 $('hollow').onclick=()=>{st.hollow=!st.hollow;build()};$('auto').onclick=()=>{autoDetect();build()}
 $('v0').onclick=()=>{st.view=0;ui()};$('v1').onclick=()=>{st.view=1;sim?.fresh();ui()};$('play').onclick=()=>{st.play=!st.play;ui();save()}
 ;[0,1,2].forEach(i=>$('t'+i).onclick=()=>{tool=i;ui();if(i)$('cv').scrollIntoView({block:'center'})})
-$('undo').onclick=()=>{st.strokes.pop();build()};$('test').onclick=test
+$('undo').onclick=()=>{st.strokes.pop();build()};$('test').onclick=test;$('sug').onclick=suggest;$('orig').onclick=()=>{apply(null);showSug(true)}
 function loadDemo(){Object.assign(st,{img:null,strokes:[],wm:12});setPic(demoPic(),true);const k=900/1000;st.names=DEMO.map(([x,y,t])=>[(80+x*70)*k,(70+y*70)*k,t]);build()}
 $('demo').onclick=loadDemo
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('msg').textContent='Lendo a planta…';const im=new Image(),url=URL.createObjectURL(f)
@@ -282,7 +364,7 @@ $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  cv.addEventListener('touchstart',e=>{if(tool||near(pos(e.touches[0])))e.preventDefault()},{passive:false})
  cv.onpointerdown=e=>{const p=pos(e);mode=tool?2:near(p)?1:0;if(!mode)return;cv.setPointerCapture(e.pointerId);if(mode==2){const k=(grid.W-2*CR)/p[2],x=p[0]*k+CR,y=p[1]*k+CR;preview=[tool,x,y,x,y]}}
  cv.onpointermove=e=>{const p=pos(e);if(!mode){cv.style.cursor=tool?'crosshair':near(p)?'grab':'';return}
-  if(mode==1){const a=mod(Math.round(Math.atan2(p[0]-p[2]/2,p[3]/2-p[1])*12/Math.PI)*15),n=mod(a+st.north);if(n!=st.wind){st.wind=n;ui();later(()=>{st.play=true;startSim();save();showTest()})}}
+  if(mode==1){const a=mod(Math.round(Math.atan2(p[0]-p[2]/2,p[3]/2-p[1])*12/Math.PI)*15),n=mod(a+st.north);if(n!=st.wind){st.wind=n;ui();later(windChanged)}}
   else{const k=(grid.W-2*CR)/p[2];let x=p[0]*k+CR,y=p[1]*k+CR;const dx=Math.abs(x-preview[1]),dy=Math.abs(y-preview[2]);if(dy<dx*.2)y=preview[2];else if(dx<dy*.2)x=preview[1];preview[3]=x;preview[4]=y;paint()}}
  cv.onpointerup=()=>{if(mode==2&&preview){const[k,a,b,c,d]=preview,{cs,X0,Y0}=grid;preview=null;if(Math.hypot(a-c,b-d)>1.5){st.strokes.push([k,a*cs+X0,b*cs+Y0,c*cs+X0,d*cs+Y0]);build()}}mode=0};cv.onpointercancel=()=>{mode=0;preview=null}}
 // ================= Laço =================
