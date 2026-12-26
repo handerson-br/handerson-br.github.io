@@ -40,8 +40,26 @@ input[type=range]{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:
 .rm b,.po b{font-variant-numeric:tabular-nums}
 .tr{grid-column:1/-1;height:10px;border-radius:5px;background:var(--line);overflow:hidden}.tr i{display:block;height:100%;border-radius:5px}
 </style>
-<div class="row" style="margin-bottom:12px"><label class="btn main">Carregar planta<input type="file" id="file" accept="image/*"></label><button id="demo">Usar exemplo</button><span class="dim" id="msg" role="status"></span></div>
-<div id="top"><div>
+<style>
+#mode{margin-bottom:14px}#mode button{flex:1;justify-content:center}
+[data-mode=des] .imp,[data-mode=imp] .des,[data-view=edit] .simv,[data-view=sim] .edv{display:none!important}
+#tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}#tools button{justify-content:center;padding:4px;font-size:15px;line-height:1.15;text-align:center}
+@media(min-width:900px){#tools{grid-template-columns:repeat(8,minmax(0,1fr))}}
+#ed{display:block;width:100%;border-radius:8px;border:1.5px solid var(--line);touch-action:none;cursor:crosshair}
+#edp{border:1.5px solid var(--line);border-radius:8px;padding:12px;margin:10px 0}#edp p{font-weight:600;margin:0 0 8px}#edp input[type=text]{width:100%;margin-bottom:8px}#edp .row{gap:6px}
+#edh{min-height:3em;margin:0 0 8px}@media(max-width:600px){#edh{min-height:4.5em}#zoomr{gap:5px}#zoomr button{padding:0 9px;font-size:15px}}
+</style>
+<div class="row" id="mode"><button id="mi">Importar planta</button><button id="md">Desenhar casa</button></div>
+<div class="edv" id="draw">
+<div id="tools"></div><p class="dim" id="edh" aria-live="polite"></p>
+<canvas id="ed" role="img" aria-label="Área de desenho da casa, um quadrado por metro"></canvas>
+<div class="row" id="zoomr" style="margin-top:8px"><button id="eu">Desfazer</button><button id="er">Refazer</button><button id="zo" aria-label="Diminuir zoom">−</button><button id="zi" aria-label="Aumentar zoom">+</button><button id="zf">Enquadrar</button></div>
+<div id="edp" hidden></div>
+<div class="row" style="margin-top:12px"><button id="go" class="main">Simular vento</button><button id="ex">Casa de exemplo</button><button id="cl">Limpar tudo</button></div>
+<p class="dim" id="edm" role="status" style="margin-top:8px"></p></div>
+<div class="row des simv" style="margin-bottom:12px"><button id="back" class="main">Editar desenho</button><span class="dim" id="msg2" role="status"></span></div>
+<div class="row imp" style="margin-bottom:12px"><label class="btn main">Carregar planta<input type="file" id="file" accept="image/*"></label><button id="demo">Usar exemplo</button><span class="dim" id="msg" role="status"></span></div>
+<div id="top" class="simv"><div>
 <canvas id="cv" role="img" aria-label="Planta vista de cima com o fluxo de ar"></canvas>
 <div id="bar"></div><div class="ends"><span id="e0"></span><span id="e1"></span><span id="e2"></span></div>
 <div class="row" style="margin-top:12px"><button id="play"></button><button id="v0">Brisa</button><button id="v1">Ar renovado</button></div>
@@ -62,7 +80,7 @@ input[type=range]{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:
 .sg{border-top:1.5px solid var(--line);padding:12px 0;max-width:75ch}.sg p{margin:2px 0 6px}.hd{display:flex;justify-content:space-between;gap:12px;font-size:18px;line-height:1.25}.hd strong{color:var(--cool);white-space:nowrap}
 .ck{display:flex;gap:10px;align-items:center;min-height:44px}.ck input{width:22px;height:22px;accent-color:var(--ink);flex:none}
 </style>
-<div id="arq"><h2>Como melhorar esta planta</h2>
+<div id="arq" class="simv"><h2>Como melhorar esta planta</h2>
 <p class="dim" style="max-width:68ch">Encontra os ambientes abafados, testa mudanças com o vento escolhido e mostra as que mais ajudam: janelas, passagens de ar, integração de ambientes e mudança de paredes internas. Leva de um a dois minutos. O contorno da casa não muda. Dê nome aos ambientes antes (Quarto, Cozinha, Banheiro), porque isso evita ideias como ligar a cozinha ao quarto.</p>
 <label class="ck"><input type="checkbox" id="fac" checked>Permitir abrir ou alargar janelas na fachada (desmarque para apartamento)</label>
 <button id="sug" class="main">Analisar e sugerir</button><div id="out" aria-live="polite"></div></div>
@@ -71,16 +89,16 @@ input[type=range]{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:
 .po{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;width:100%;padding:8px 12px;font-weight:500;align-items:center}
 .po.best{border-color:var(--cool)}
 </style>
-<div id="fix"><div><h2>Corrigir a planta</h2>
-<p class="dim">Portas e janelas contam como abertas. Escolha uma ferramenta e risque direto na planta.</p>
-<div class="row"><button id="t0">Mover vento</button><button id="t1">Desenhar parede</button><button id="t2">Abrir vão</button><button id="undo">Desfazer</button></div>
+<div id="fix" class="imp"><div><h2>Corrigir a planta</h2>
+<p class="dim">Portas e janelas contam como abertas. Escolha uma ferramenta e risque direto na planta. Com “Área externa”, arraste um retângulo sobre varandas e corredores abertos para tirá-los da conta.</p>
+<div class="row"><button id="t0">Mover vento</button><button id="t1">Desenhar parede</button><button id="t2">Abrir vão</button><button id="t3">Área externa</button><button id="undo">Desfazer</button></div>
 <label class="s" for="wm" style="align-items:center;margin-top:14px">Largura da casa, em metros<input type="number" id="wm" min="3" max="80" step="0.5" inputmode="decimal" style="width:96px"></label>
 </div><div><h2>Detecção das paredes</h2>
 <label class="s" for="thr">Sensibilidade ao cinza<output id="thro"></output><input type="range" id="thr" min="20" max="90" step="5"></label>
 <label class="s" for="thk">Ignorar traços mais finos que<output id="thko"></output><input type="range" id="thk" min="1" max="20" step="1"></label>
 <div class="row" style="margin-top:8px"><button id="hollow">Paredes só com contorno</button><button id="auto">Automático</button></div>
 </div></div>
-<div style="margin-top:28px;max-width:68ch"><h2>Como ler o resultado</h2>
+<div class="simv" style="margin-top:28px;max-width:68ch"><h2>Como ler o resultado</h2>
 <p class="dim">Brisa perceptível é ar a partir de 0,25 m/s. A posição é favorável quando pelo menos 65% da área interna passa disso, parcial entre 40% e 65%, e desfavorável abaixo. Esses cortes são um critério deste app, não uma norma.</p>
 <p class="dim">A simulação é um corte horizontal 2D: trata portas e janelas como vãos do piso ao teto e o vento não passa por cima do telhado. Por isso as velocidades tendem a sair maiores que as reais. Use para comparar posições e aberturas. Corredores estreitos são somados ao ambiente vizinho. Vizinhos, muros, árvores e calor não entram, a menos que você desenhe os obstáculos. Para decidir uma obra, confirme com um arquiteto.</p>
 <p class="dim">A imagem fica só neste aparelho.</p></div>
@@ -137,13 +155,14 @@ onmessage=e=>{const{W,H,s,ins,ang,id,warm,avg,init,state}=e.data,S=makeSim(W,H,s
 const r=new Float32Array(W*H);for(const n of S.inside)r[n]=S.acc[n]/S.k/S.U0;postMessage({id,r,st:state?{u:Float32Array.from(S.u),v:Float32Array.from(S.v),p:Float32Array.from(S.p)}:null})}`
 // ================= Estado =================
 const $=i=>document.getElementById(i),nf=(x,d=1)=>x.toFixed(d).replace('.',',')
-const KEY='vento-planta-1',P0=110,MG=42,THRESH=.25,CR=22 // CR: células do domínio fora da tela
+const KEYS={imp:'vento-planta-1',des:'vento-desenho-sim'},DOC='vento-desenho-1',P0=110,MG=42,THRESH=.25,CR=22 // CR: células do domínio fora da tela
 const DIR=['Norte','Norte-nordeste','Nordeste','Leste-nordeste','Leste','Leste-sudeste','Sudeste','Sul-sudeste','Sul','Sul-sudoeste','Sudoeste','Oeste-sudoeste','Oeste','Oeste-noroeste','Noroeste','Norte-noroeste']
 const mod=a=>(a%360+360)%360,dname=a=>a%45?`${DIR[Math.round(mod(a)/22.5)%16]} (${mod(a)}°)`:DIR[mod(a)/22.5]
 const DEMO=[[2.5,5.75,'Sala'],[2.5,1.75,'Cozinha'],[6,1.75,'Banheiro'],[9.5,1.75,'Suíte'],[6.75,6.3,'Quarto 1'],[10.3,6.3,'Quarto 2'],[8,4,'Corredor']]
-let st={img:null,wind:90,north:0,spd:3,wm:12,thr:55,thk:4,hollow:false,strokes:[],names:[],view:0,play:true}
+const FRESH=()=>({img:null,wind:90,north:0,spd:3,wm:12,thr:55,thk:4,hollow:false,strokes:[],names:[],seals:null,vw:'edit',view:0,play:true})
+let mode='imp',st=FRESH();const editing=()=>mode=='des'&&st.vw=='edit'
 let pic,raw,grid,sim,rooms=[],lab,tested=[],tool=0,busy=0,runId=0,workers=[]
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}}
+const save=()=>{try{localStorage.setItem(KEYS[mode],JSON.stringify(st));localStorage.setItem('vento-modo',mode)}catch{}}
 // ================= Planta de exemplo =================
 function demoPic(){const c=document.createElement('canvas');c.width=1000;c.height=760;const g=c.getContext('2d'),m=70,ox=80,oy=70
  g.fillStyle='#fff';g.fillRect(0,0,1000,760);g.fillStyle=g.strokeStyle='#111'
@@ -188,17 +207,18 @@ function detect(){const{w,h,G}=raw;let m=new Uint8Array(w*h);for(let n=0;n<w*h;n
  if(st.hollow){const r=Math.round(Math.max(w,h)*.009);m=box(box(m,w,h,r,1),w,h,r,0)}
  const r=st.thk/2|0;if(r)m=box(box(m,w,h,r,0),w,h,r,1)
  const{id,L}=comps(m,w,h);let big=L.reduce((a,c)=>Math.max(a,c.x1-c.x0,c.y1-c.y0),0)
- const ok=L.map(c=>Math.max(c.x1-c.x0,c.y1-c.y0)>big*.06),B={x0:w,x1:0,y0:h,y1:0}
+ const ok=L.map(c=>st.seals||Math.max(c.x1-c.x0,c.y1-c.y0)>big*.06),B={x0:w,x1:0,y0:h,y1:0}
  L.forEach((c,i)=>{if(ok[i]){B.x0=Math.min(B.x0,c.x0);B.x1=Math.max(B.x1,c.x1);B.y0=Math.min(B.y0,c.y0);B.y1=Math.max(B.y1,c.y1)}})
  for(let n=0;n<w*h;n++)if(id[n]&&!ok[id[n]-1])m[n]=0
  return{m,B,ok:big>Math.max(w,h)*.15}}
 // ================= Malha, interior e ambientes =================
 function build(){const{w,h}=raw,{m,B,ok}=detect();if(!ok){sim=null;$('msg').textContent='Não achei paredes. Ajuste a sensibilidade ou a espessura.';B.x0=0;B.x1=w-1;B.y0=0;B.y1=h-1}else $('msg').textContent=st.img?'':'Planta de exemplo'
+ $('msg2').textContent=''
  const cs=Math.max(B.x1-B.x0+1,B.y1-B.y0+1)/P0,W=Math.ceil((B.x1-B.x0+1)/cs)+2*MG,H=Math.ceil((B.y1-B.y0+1)/cs)+2*MG,N=W*H
  // retoques do usuário, em pixels da imagem
  const c=document.createElement('canvas');c.width=Math.ceil(W*cs);c.height=Math.ceil(H*cs);const g=c.getContext('2d',{willReadFrequently:true}),X0=B.x0-MG*cs,Y0=B.y0-MG*cs,D=g.createImageData(w,h);for(let n=0;n<w*h;n++)if(m[n])D.data[4*n+3]=255
  const t=document.createElement('canvas');t.width=w;t.height=h;t.getContext('2d').putImageData(D,0,0);g.drawImage(t,-X0,-Y0)
- for(const[k,x1,y1,x2,y2]of st.strokes){g.globalCompositeOperation=k==1?'source-over':'destination-out';g.lineWidth=cs*(k==1?1.8:4);g.lineCap=k==1?'square':'butt';g.beginPath();g.moveTo(x1-X0,y1-Y0);g.lineTo(x2-X0,y2-Y0);g.stroke()}
+ for(const[k,x1,y1,x2,y2]of st.strokes){if(k==3)continue;g.globalCompositeOperation=k==1?'source-over':'destination-out';g.lineWidth=cs*(k==1?1.8:4);g.lineCap=k==1?'square':'butt';g.beginPath();g.moveTo(x1-X0,y1-Y0);g.lineTo(x2-X0,y2-Y0);g.stroke()}
  const a=g.getImageData(0,0,c.width,c.height).data,s=new Uint8Array(N),cov=new Float32Array(N),num=new Float32Array(N)
  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){const n=Math.min(H-1,y/cs|0)*W+Math.min(W-1,x/cs|0);cov[n]+=a[4*(y*c.width+x)+3]/255;num[n]++}
  for(let j=2;j<H-2;j++)for(let i=2;i<W-2;i++){const n=j*W+i;s[n]=cov[n]/num[n]>.35}
@@ -206,9 +226,16 @@ function build(){const{w,h}=raw,{m,B,ok}=detect();if(!ok){sim=null;$('msg').text
  let ins=new Uint8Array(N);const rays=[...Array(32)].map((_,i)=>[Math.cos(i*Math.PI/16),Math.sin(i*Math.PI/16)])
  for(let j=MG;j<H-MG;j++)for(let i=MG;i<W-MG;i++){const n=j*W+i;if(s[n]){ins[n]=1;continue}let hit=0;for(const[dx,dy]of rays){let x=i+.5,y=j+.5;for(;;){x+=dx;y+=dy;if(x<MG-1||y<MG-1||x>W-MG+1||y>H-MG+1)break;if(s[(y|0)*W+(x|0)]){hit++;break}}}ins[n]=hit>=21}
  ins=box(box(ins,W,H,8,1),W,H,8,0)
+ // casa desenhada: portas e janelas são conhecidas, então o interior e os ambientes saem exatos
+ const seal=st.seals?new Uint8Array(N):null;let exact=false
+ if(seal){for(const[x1,y1,x2,y2]of st.seals){const n=Math.ceil(Math.hypot(x2-x1,y2-y1)/cs*4);for(let e=0;e<=n;e++){const X=(x1+(x2-x1)*e/n-X0)/cs,Y=(y1+(y2-y1)*e/n-Y0)/cs;for(const a of[-.5,0,.5])for(const b of[-.5,0,.5]){const k=(Y+b|0)*W+(X+a|0);if(!s[k])seal[k]=1}}}
+  const out=new Uint8Array(N),q=[0];out[0]=1;while(q.length){const n=q.pop(),x=n%W;for(const[z,ok]of[[n-1,x>0],[n+1,x<W-1],[n-W,n>=W],[n+W,n<N-W]])if(ok&&!out[z]&&!s[z]&&!seal[z]){out[z]=1;q.push(z)}}
+  let c=0;for(let n=0;n<N;n++)if(!out[n]&&!s[n]&&!seal[n])c++;if(c*(st.wm/((B.x1-B.x0+1)/cs))**2>2){exact=true;for(let n=0;n<N;n++)ins[n]=out[n]?0:1}}
+ for(const[k,x1,y1,x2,y2]of st.strokes)if(k==3)for(let y=Math.round((Math.min(y1,y2)-Y0)/cs);y<(Math.max(y1,y2)-Y0)/cs;y++)for(let x=Math.round((Math.min(x1,x2)-X0)/cs);x<(Math.max(x1,x2)-X0)/cs;x++)if(x>0&&y>0&&x<W&&y<H&&!s[y*W+x])ins[y*W+x]=0
  // ambientes: encolhe o espaço livre até as portas fecharem, depois cresce de volta
  const dx=st.wm/((B.x1-B.x0+1)/cs),free=new Uint8Array(N);for(let n=0;n<N;n++)free[n]=ins[n]&&!s[n]
  const er=Math.max(2,Math.round(.5/dx)),core=new Uint8Array(N);for(let j=er;j<H-er;j++)for(let i=er;i<W-er;i++){let k=free[j*W+i];for(let y=-er;k&&y<=er;y++)for(let x=-er;x<=er;x++)if(x*x+y*y<=er*er&&!free[(j+y)*W+i+x]){k=0;break}core[j*W+i]=k}
+ if(exact)for(let n=0;n<N;n++)core[n]=free[n]&&!seal[n]?1:0
  const{id,L}=comps(core,W,H);lab=new Int32Array(N);let q=[];for(let n=0;n<N;n++)if(id[n]&&L[id[n]-1].n*dx*dx>.12){lab[n]=id[n];q.push(n)}
  const grow=()=>{for(let i=0;i<q.length;i++)for(const z of[q[i]-1,q[i]+1,q[i]-W,q[i]+W])if(free[z]&&!lab[z]){lab[z]=lab[q[i]];q.push(z)}};grow()
  const rest=new Uint8Array(N);for(let n=0;n<N;n++)rest[n]=free[n]&&!lab[n];const R=comps(rest,W,H);for(let n=0;n<N;n++)if(R.id[n]&&R.L[R.id[n]-1].n*dx*dx>1)lab[n]=1e4+R.id[n]
@@ -216,6 +243,7 @@ function build(){const{w,h}=raw,{m,B,ok}=detect();if(!ok){sim=null;$('msg').text
  rooms=[...by.values()].filter(r=>r.c.length*dx*dx>.8);grid={W,H,s,s0:s,ins,cs,X0,Y0,dx,B}
  for(const r of rooms){const mx=r.sx/r.c.length,my=r.sy/r.c.length;let best=1e9,x0=1e9,x1=0;for(const n of r.c){x0=Math.min(x0,n%W);x1=Math.max(x1,n%W);r.w=x1-x0+1;const e=(n%W-mx)**2+((n/W|0)-my)**2;if(e<best){best=e;r.x=n%W;r.y=n/W|0}}}
  rooms.sort((a,b)=>Math.round((a.y-b.y)/12)||a.x-b.x);rooms.forEach((r,i)=>{r.name='';const set=new Set(r.c);for(const[x,y,t]of st.names)if(set.has(((y-Y0)/cs|0)*W+((x-X0)/cs|0)))r.name=r.name||t;r.name=r.name||'Ambiente '+(i+1)})
+ if(st.seals){const lost=st.names.filter(([x,y])=>!ins[((y-Y0)/cs|0)*W+((x-X0)/cs|0)]&&!st.strokes.some(q=>q[0]==3&&x>=q[1]&&x<=q[3]&&y>=q[2]&&y<=q[4])).map(q=>q[2]);if(lost.length)$('msg2').textContent=`Ficou fora da conta: ${lost.join(', ')}. Veja se falta fechar alguma parede.`;else if(!st.seals.length)$('msg2').textContent='A casa não tem porta nem janela aberta, então o ar não entra.'}
  stopTest();clearSug();applied=null;$('orig').hidden=true;tested=[];$('pos').innerHTML='';startSim();save()}
 const rel=()=>mod(st.wind-st.north)
 function startSim(){if(!grid)return;sim=makeSim(grid.W,grid.H,grid.s,grid.ins,rel()*Math.PI/180);seed();warm=false
@@ -333,7 +361,7 @@ function paint(){const cv=$('cv'),w=cv.clientWidth;if(!w||!grid||!sim)return;con
  g.strokeStyle='rgba(29,21,19,.6)';g.lineWidth=.38;g.beginPath();const u=sim.u,v=sim.v
  for(let m=0;m<NP;m++){const x=PT[2*m],y=PT[2*m+1],a=sim.at(u,x,y-.5),b=sim.at(v,x-.5,y);if(a*a+b*b<1.2e-3)continue;const z=sim.s[((y-b*2.8)|0)*W+((x-a*2.8)|0)]==1?.8:2.8;g.moveTo(x,y);g.lineTo(x-a*z,y-b*z)}g.stroke()
  if(applied)for(const[v,x0,y0,x1,y1]of applied.ops){g.strokeStyle=g.fillStyle=v?'#0f7a4d':'#1e68d6';if(v)g.fillRect(x0,y0,x1-x0+1,y1-y0+1);else{g.lineWidth=.8;g.strokeRect(x0-.6,y0-.6,x1-x0+2.2,y1-y0+2.2)}}
- if(preview){g.strokeStyle=preview[0]==1?'#1d1513':'#1e68d6';g.globalAlpha=.7;g.lineWidth=preview[0]==1?1.8:4;g.beginPath();g.moveTo(preview[1],preview[2]);g.lineTo(preview[3],preview[4]);g.stroke();g.globalAlpha=1}
+ if(preview&&preview[0]==3){g.fillStyle='rgba(30,104,214,.3)';g.fillRect(preview[1],preview[2],preview[3]-preview[1],preview[4]-preview[2])}else if(preview){g.strokeStyle=preview[0]==1?'#1d1513':'#1e68d6';g.globalAlpha=.7;g.lineWidth=preview[0]==1?1.8:4;g.beginPath();g.moveTo(preview[1],preview[2]);g.lineTo(preview[3],preview[4]);g.stroke();g.globalAlpha=1}
  // rótulos e vento
  g.setTransform(dp,0,0,dp,0,0);const z=w/VW;g.font='600 13px Barlow,sans-serif';g.textAlign='center';g.textBaseline='middle'
  rooms.forEach((r,i)=>{let t=r.name,m=g.measureText(t).width+8;if(m>r.w*z){t=String(i+1);m=20}const X=(r.x+.5-CR)*z,Y=(r.y+.5-CR)*z;g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.roundRect(X-m/2,Y-9,m,18,4);g.fill();g.fillStyle='#1d1513';g.fillText(t,X,Y+.5)})
@@ -345,7 +373,7 @@ function paint(){const cv=$('cv'),w=cv.clientWidth;if(!w||!grid||!sim)return;con
 const press=(i,v)=>$(i).setAttribute('aria-pressed',!!v)
 function ui(){for(const k of['wind','north','spd','thr','thk'])$(k).value=st[k];if(document.activeElement!=$('wm'))$('wm').value=st.wm
  $('windo').textContent=dname(st.wind);$('northo').textContent=dname(st.north);$('spdo').textContent=nf(st.spd)+' m/s';$('thro').textContent=st.thr+'%';$('thko').textContent=st.thk+' px'
- press('hollow',st.hollow);press('v0',!st.view);press('v1',st.view);[0,1,2].forEach(i=>press('t'+i,tool==i));$('play').textContent=st.play?'Pausar':'Continuar';$('undo').disabled=!st.strokes.length
+ press('hollow',st.hollow);press('v0',!st.view);press('v1',st.view);[0,1,2,3].forEach(i=>press('t'+i,tool==i));$('play').textContent=st.play?'Pausar':'Continuar';$('undo').disabled=!st.strokes.length
  $('cv').style.touchAction=tool?'none':'pan-y'
  $('bar').style.background=`linear-gradient(90deg,${(st.view?SR.map(s=>[1-s[0],...s.slice(1)]).reverse():SB).map(s=>`rgb(${s.slice(1)}) ${s[0]*100}%`)})`
  $('e0').textContent=st.view?'Ar antigo':'Parado';$('e1').textContent=st.view?'':'Brisa a partir do creme';$('e2').textContent=st.view?'Ar novo':'1 m/s ou mais';stats();paint()}
@@ -356,7 +384,7 @@ $('wm').oninput=e=>{const v=parseFloat(e.target.value);if(v>=3&&v<=80){st.wm=v;l
 for(const k of['thr','thk'])$(k).oninput=e=>{st[k]=+e.target.value;ui();later(build)}
 $('hollow').onclick=()=>{st.hollow=!st.hollow;build()};$('auto').onclick=()=>{autoDetect();build()}
 $('v0').onclick=()=>{st.view=0;ui()};$('v1').onclick=()=>{st.view=1;sim?.fresh();ui()};$('play').onclick=()=>{st.play=!st.play;ui();save()}
-;[0,1,2].forEach(i=>$('t'+i).onclick=()=>{tool=i;ui();if(i)$('cv').scrollIntoView({block:'center'})})
+;[0,1,2,3].forEach(i=>$('t'+i).onclick=()=>{tool=i;ui();if(i)$('cv').scrollIntoView({block:'center'})})
 $('undo').onclick=()=>{st.strokes.pop();build()};$('test').onclick=test;$('sug').onclick=suggest;$('orig').onclick=()=>{apply(null);showSug(true)}
 function loadDemo(){Object.assign(st,{img:null,strokes:[],wm:12});setPic(demoPic(),true);const k=900/1000;st.names=DEMO.map(([x,y,t])=>[(80+x*70)*k,(70+y*70)*k,t]);build()}
 $('demo').onclick=loadDemo
@@ -368,19 +396,123 @@ $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  cv.onpointerdown=e=>{const p=pos(e);mode=tool?2:near(p)?1:0;if(!mode)return;cv.setPointerCapture(e.pointerId);if(mode==2){const k=(grid.W-2*CR)/p[2],x=p[0]*k+CR,y=p[1]*k+CR;preview=[tool,x,y,x,y]}}
  cv.onpointermove=e=>{const p=pos(e);if(!mode){cv.style.cursor=tool?'crosshair':near(p)?'grab':'';return}
   if(mode==1){const a=mod(Math.round(Math.atan2(p[0]-p[2]/2,p[3]/2-p[1])*12/Math.PI)*15),n=mod(a+st.north);if(n!=st.wind){st.wind=n;ui();later(windChanged)}}
-  else{const k=(grid.W-2*CR)/p[2];let x=p[0]*k+CR,y=p[1]*k+CR;const dx=Math.abs(x-preview[1]),dy=Math.abs(y-preview[2]);if(dy<dx*.2)y=preview[2];else if(dx<dy*.2)x=preview[1];preview[3]=x;preview[4]=y;paint()}}
- cv.onpointerup=()=>{if(mode==2&&preview){const[k,a,b,c,d]=preview,{cs,X0,Y0}=grid;preview=null;if(Math.hypot(a-c,b-d)>1.5){st.strokes.push([k,a*cs+X0,b*cs+Y0,c*cs+X0,d*cs+Y0]);build()}}mode=0};cv.onpointercancel=()=>{mode=0;preview=null}}
+  else{const k=(grid.W-2*CR)/p[2];let x=p[0]*k+CR,y=p[1]*k+CR;const dx=Math.abs(x-preview[1]),dy=Math.abs(y-preview[2]);if(preview[0]==3);else if(dy<dx*.2)y=preview[2];else if(dx<dy*.2)x=preview[1];preview[3]=x;preview[4]=y;paint()}}
+ cv.onpointerup=()=>{if(mode==2&&preview){const[k,a,b,c,d]=preview,{cs,X0,Y0}=grid;preview=null;if(Math.hypot(a-c,b-d)>1.5){const q=[a*cs+X0,b*cs+Y0,c*cs+X0,d*cs+Y0];st.strokes.push(k==3?[3,Math.min(q[0],q[2]),Math.min(q[1],q[3]),Math.max(q[0],q[2]),Math.max(q[1],q[3])]:[k,...q]);build()}}mode=0};cv.onpointercancel=()=>{mode=0;preview=null}}
 // ================= Laço =================
 let tick=0
-function frame(){if(st.play&&sim&&!document.hidden){const t0=performance.now();let n=0;do{sim.step();n++;if(!warm&&sim.t<WARM&&sim.t%150==0)sim.mean();if(!warm&&sim.t>=WARM){warm=true;sim.mean();if(st.view)sim.fresh()}}while(n<(warm?2:6)&&performance.now()-t0<(warm?9:24))
+function frame(){if(st.play&&sim&&!document.hidden&&!editing()){const t0=performance.now();let n=0;do{sim.step();n++;if(!warm&&sim.t<WARM&&sim.t%150==0)sim.mean();if(!warm&&sim.t>=WARM){warm=true;sim.mean();if(st.view)sim.fresh()}}while(n<(warm?2:6)&&performance.now()-t0<(warm?9:24))
   const{W,H}=grid;for(let m=0;m<NP;m++){let x=PT[2*m],y=PT[2*m+1];x+=sim.at(sim.u,x,y-.5)*n;y+=sim.at(sim.v,x-.5,y)*n;PT[2*m]=x;PT[2*m+1]=y;if((life[m]-=n)<0||x<1||y<1||x>W-1||y>H-1||sim.s[(y|0)*W+(x|0)])spawn(m)}
   paint();if(tick++%15==0)stats()}
  requestAnimationFrame(frame)}
-function start(){let old;try{old=JSON.parse(localStorage.getItem(KEY))}catch{}
+function open(first){let old;try{old=JSON.parse(localStorage.getItem(KEYS[mode]))}catch{}const w=[st.wind,st.north,st.spd]
+ stopTest();clearSug();sim=null;grid=null;rooms=[];tool=0;st=FRESH();if(!old&&!first)[st.wind,st.north,st.spd]=w
  if(old)Object.assign(st,old,{view:0});else if(matchMedia('(prefers-reduced-motion:reduce)').matches)st.play=false
- if(st.img){const im=new Image();im.onload=()=>{setPic(im,false);build()};im.onerror=loadDemo;im.src=st.img}
- else if(old){setPic(demoPic(),false);build()}else loadDemo()
- new ResizeObserver(paint).observe($('top'));document.fonts?.ready.then(paint);requestAnimationFrame(frame)}
+ if(mode=='des'&&!st.img)st.vw='edit';show();const id=mode
+ if(st.img){const im=new Image();im.onload=()=>{if(id==mode){setPic(im,false);build()}};im.onerror=()=>{if(id!=mode)return;if(mode=='imp')loadDemo();else{st.vw='edit';show()}};im.src=st.img}
+ else if(mode=='imp'){if(old){setPic(demoPic(),false);build()}else loadDemo()}}
+function show(){document.body.dataset.mode=mode;document.body.dataset.view=editing()?'edit':'sim';press('mi',mode=='imp');press('md',mode=='des');if(editing()){edSize();edUi()}else if(sim)paint()}
+for(const[b,m]of[['mi','imp'],['md','des']])$(b).onclick=()=>{if(mode==m)return;save();mode=m;open();save()}
+$('back').onclick=()=>{stopTest();st.vw='edit';save();show()}
+// ================= Editor: casa desenhada em metros =================
+// w: paredes [x1,y1,x2,y2]; o: portas e janelas {t,x,y,len,on}; l: nomes {x,y,n}; x: áreas externas [x1,y1,x2,y2]
+const TH=.15,EMPTY=()=>({w:[],o:[],l:[],x:[]}),r1=x=>Math.round(x*10)/10,r2=x=>Math.round(x*100)/100
+const TOOLS=[['room','Ambiente','Arraste na diagonal para criar um cômodo já com as quatro paredes.'],['wall','Parede','Arraste para traçar uma parede. Ela gruda nas pontas e linhas próximas.'],['door','Porta','Toque em uma parede para pôr a porta. Arraste para ajustar o lugar.'],['win','Janela','Toque em uma parede para pôr a janela. Arraste para ajustar o lugar.'],['name','Nome','Toque dentro de um ambiente para dar nome a ele.'],['ext','Área externa','Arraste sobre varanda ou corredor aberto que não deve entrar na conta.'],['move','Mover','Toque para selecionar e mudar. Arraste paredes, portas e nomes, ou o fundo para andar pela planta.'],['del','Apagar','Toque no que quer apagar.']]
+const NAMES=['Sala','Quarto','Cozinha','Banheiro','Suíte','Corredor','Área de serviço','Varanda']
+const HOUSE={w:[[0,0,9,0],[0,7,9,7],[0,0,0,7],[9,0,9,7],[0,3,4.5,3],[3,0,3,3],[4.5,0,4.5,7],[5.5,0,5.5,7],[5.5,3.5,9,3.5]],o:[['win',0,5,1.5],['door',2,7,.9],['door',4.5,5,.9],['win',1.5,0,1.2],['door',1.5,3,1.2],['win',3.75,0,.6],['door',4.5,1.5,.7],['win',9,1.75,1.5],['door',5.5,2.6,.8],['win',9,5.25,1.5],['door',5.5,4.5,.8]].map(([t,x,y,len])=>({t,x,y,len,on:1})),l:[[2.2,5,'Sala'],[1.5,1.5,'Cozinha'],[3.75,1.5,'Banheiro'],[7.2,1.75,'Quarto 1'],[7.2,5.25,'Quarto 2'],[5,3.5,'Corredor']].map(([x,y,n])=>({x,y,n})),x:[]}
+let doc=EMPTY(),undoL=[],redoL=[],et='room',sel=null,V={k:28,x:-1,y:-1},act=null,edNote=''
+const EP=.03,isH=w=>Math.abs(w[1]-w[3])<EP,isV=w=>Math.abs(w[0]-w[2])<EP,wl=w=>Math.hypot(w[2]-w[0],w[3]-w[1])
+const near=(p,w)=>{const dx=w[2]-w[0],dy=w[3]-w[1],L=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((p[0]-w[0])*dx+(p[1]-w[1])*dy)/L)),x=w[0]+t*dx,y=w[1]+t*dy;return{d:Math.hypot(p[0]-x,p[1]-y),t,x,y}}
+const pick=(p,tol)=>{let b=null;doc.w.forEach((w,i)=>{const q=near(p,w);if(q.d<=tol&&(!b||q.d<b.d))b={...q,i}});return b}
+// une paredes sobrepostas e divide nos encontros, para cada trecho poder ser apagado sozinho
+function norm(W){const out=W.filter(w=>!isH(w)&&!isV(w)&&wl(w)>.1),ax=[[],[]];for(const w of W){if(wl(w)<.1)continue;if(isH(w))ax[0].push({c:r2(w[1]),a:Math.min(w[0],w[2]),b:Math.max(w[0],w[2])});else if(isV(w))ax[1].push({c:r2(w[0]),a:Math.min(w[1],w[3]),b:Math.max(w[1],w[3])})}
+ const M=ax.map(L=>{const R=[];for(const s of L.sort((p,q)=>p.c-q.c||p.a-q.a)){const z=R[R.length-1];if(z&&Math.abs(z.c-s.c)<EP&&s.a<=z.b+EP)z.b=Math.max(z.b,s.b);else R.push({...s})}return R})
+ M.forEach((L,k)=>{for(const s of L){const cut=[s.a,s.b];for(const z of M[1-k])if(z.c>s.a+EP&&z.c<s.b-EP&&z.a<=s.c+EP&&z.b>=s.c-EP)cut.push(z.c);for(const d of out)for(const[x,y]of[[d[0],d[1]],[d[2],d[3]]]){const c=k?x:y,t=k?y:x;if(Math.abs(c-s.c)<EP&&t>s.a+EP&&t<s.b-EP)cut.push(t)}
+  cut.sort((a,b)=>a-b);for(let i=1;i<cut.length;i++)if(cut[i]-cut[i-1]>.05)out.push(k?[s.c,r2(cut[i-1]),s.c,r2(cut[i])]:[r2(cut[i-1]),s.c,r2(cut[i]),s.c])}})
+ return out}
+// encaixa a abertura no trecho de parede que está embaixo dela
+function fit(o){const q=pick([o.x,o.y],.12);if(!q)return null;const w=doc.w[q.i],L=wl(w),room=L-TH-.04;if(room<.35)return null;const len=Math.min(o.len,r2(room)),m=(len/2+TH/2+.02)/L,t=Math.max(m,Math.min(1-m,q.t));return{...o,len,x:w[0]+t*(w[2]-w[0]),y:w[1]+t*(w[3]-w[1]),a:Math.atan2(w[3]-w[1],w[2]-w[0])}}
+function commit(before){doc.w=norm(doc.w);const n=doc.o.length,so=sel&&sel.k=='o'?doc.o[sel.i]:null;doc.o=doc.o.map(o=>{const f=fit(o);return f?Object.assign(o,f):null}).filter(Boolean);edNote=doc.o.length<n?'Uma porta ou janela saiu porque a parede dela mudou.':'';if(so){const i=doc.o.indexOf(so);sel=i<0?null:{k:'o',i}}
+ if(before&&before!=JSON.stringify(doc)){undoL.push(before);if(undoL.length>80)undoL.shift();redoL=[]}try{localStorage.setItem(DOC,JSON.stringify(doc))}catch{}edUi()}
+const snapshot=()=>JSON.stringify(doc)
+const change=f=>{const b=snapshot();f();commit(b)}
+// alinhamento com pontas já existentes; senão, de 10 em 10 cm
+function snap(p,skip){const tol=9/V.k;let bx=null,by=null;for(const w of doc.w){if(skip&&skip.has(w))continue;for(const x of[w[0],w[2]])if(Math.abs(x-p[0])<tol&&(bx==null||Math.abs(x-p[0])<Math.abs(bx-p[0])))bx=x;for(const y of[w[1],w[3]])if(Math.abs(y-p[1])<tol&&(by==null||Math.abs(y-p[1])<Math.abs(by-p[1])))by=y}return[bx??r1(p[0]),by??r1(p[1])]}
+function hit(p){const tol=16/V.k;let b=null;doc.o.forEach((o,i)=>{const c=Math.cos(o.a),s=Math.sin(o.a),x=p[0]-o.x,y=p[1]-o.y,d=Math.max(Math.abs(x*c+y*s)-o.len/2,Math.abs(-x*s+y*c));if(d<tol&&(!b||d<b.d))b={k:'o',i,d}});if(b)return b
+ doc.l.forEach((l,i)=>{const d=Math.max(Math.abs(p[0]-l.x)-l.n.length*3.5/V.k,Math.abs(p[1]-l.y)-4/V.k);if(d<10/V.k&&(!b||d<b.d))b={k:'l',i,d}});if(b)return b
+ const q=pick(p,tol);if(q)return{k:'w',i:q.i};for(let i=doc.x.length-1;i>=0;i--){const e=doc.x[i];if(p[0]>e[0]&&p[0]<e[2]&&p[1]>e[1]&&p[1]<e[3])return{k:'x',i}}return null}
+const erase=h=>change(()=>{({w:doc.w,o:doc.o,l:doc.l,x:doc.x})[h.k].splice(h.i,1);sel=null})
+// parede arrastada: leva junto a linha contínua dela, as paredes que encostam e as aberturas
+function grab(i){const w=doc.w[i];if(!isH(w)&&!isV(w))return{free:1,W:[w],o:doc.o.filter(o=>near([o.x,o.y],w).d<.05)};const k=isH(w)?1:0,t=1-k,c=w[k],S=new Set([w]);let grew=true;while(grew){grew=false;for(const z of doc.w){if(S.has(z)||(k?!isH(z):!isV(z))||Math.abs(z[k]-c)>EP)continue;for(const s of S)if(Math.min(z[t],z[t+2])<=Math.max(s[t],s[t+2])+EP&&Math.max(z[t],z[t+2])>=Math.min(s[t],s[t+2])-EP){S.add(z);grew=true;break}}}
+ const lo=Math.min(...[...S].flatMap(s=>[s[t],s[t+2]])),hi=Math.max(...[...S].flatMap(s=>[s[t],s[t+2]])),ends=[];for(const z of doc.w)if(!S.has(z))for(const e of[0,2])if(Math.abs(z[e+k]-c)<EP&&z[e+t]>=lo-EP&&z[e+t]<=hi+EP)ends.push([z,e+k])
+ return{k,c,W:[...S],ends,o:doc.o.filter(o=>[...S].some(s=>near([o.x,o.y],s).d<.05)),show:new Set(ends.map(e=>e[0]))}}
+const ec=$('ed'),toM=e=>{const b=ec.getBoundingClientRect();return[(e.clientX-b.left)/V.k+V.x,(e.clientY-b.top)/V.k+V.y]},fingers=new Map()
+function edFit(){const w=ec.clientWidth,h=ec.clientHeight;if(!w)return;let x0=0,y0=0,x1=12,y1=10;const P=[...doc.w,...doc.x];if(P.length){x0=y0=1e9;x1=y1=-1e9;for(const q of P){x0=Math.min(x0,q[0],q[2]);x1=Math.max(x1,q[0],q[2]);y0=Math.min(y0,q[1],q[3]);y1=Math.max(y1,q[1],q[3])}x0-=1;y0-=1;x1+=1;y1+=1}
+ V.k=Math.max(6,Math.min(90,Math.min(w/(x1-x0),h/(y1-y0))));V.x=(x0+x1)/2-w/2/V.k;V.y=(y0+y1)/2-h/2/V.k;edDraw()}
+function edSize(){const w=ec.clientWidth||ec.parentNode.clientWidth;ec.style.height=Math.round(Math.min(w*1.05,innerHeight*.62,620))+'px';edFit()}
+const zoom=(f,cx=ec.clientWidth/2,cy=ec.clientHeight/2)=>{const k=Math.max(6,Math.min(160,V.k*f)),mx=cx/V.k+V.x,my=cy/V.k+V.y;V.k=k;V.x=mx-cx/k;V.y=my-cy/k;edDraw()}
+ec.onpointerdown=e=>{e.preventDefault();ec.setPointerCapture(e.pointerId);fingers.set(e.pointerId,[e.clientX,e.clientY]);if(fingers.size==2){if(act&&act.before)doc=JSON.parse(act.before);act={t:'pinch'};edDraw();return}if(fingers.size>2)return
+ const p=toM(e);edNote='';if(et=='room'||et=='ext'||et=='wall'){const q=et=='ext'?[r1(p[0]),r1(p[1])]:snap(p);act={t:et,a:q,b:q}}
+ else if(et=='door'||et=='win'){const q=pick(p,30/V.k);if(!q){edNote='Toque em cima de uma parede.';edUi();return}const b=snapshot(),o=fit({t:et,x:q.x,y:q.y,len:et=='door'?.8:1.2,on:1});if(!o){edNote='Essa parede é curta demais para isso.';edUi();return}doc.o.push(o);sel={k:'o',i:doc.o.length-1};act={t:'drag',before:b,h:sel}}
+ else if(et=='name'){const h=hit(p);if(h&&h.k=='l')sel=h;else{change(()=>{doc.l.push({x:r1(p[0]),y:r1(p[1]),n:'Ambiente '+(doc.l.length+1)});sel={k:'l',i:doc.l.length-1}})}edUi()}
+ else if(et=='del'){const h=hit(p);if(h)erase(h);else{edNote='Nada aqui para apagar.';edUi()}}
+ else{const h=hit(p);sel=h?{k:h.k,i:h.i}:null;act=h?{t:'drag',before:snapshot(),h:sel,p,g:h.k=='w'?grab(h.i):null,o0:JSON.parse(snapshot())}:{t:'pan',c:[e.clientX,e.clientY],v:{...V}};edUi()}
+ edDraw()}
+ec.onpointermove=e=>{const old=fingers.get(e.pointerId);if(old){if(act&&act.t=='pinch'&&fingers.size>=2){const o=[...fingers.entries()].find(([k])=>k!=e.pointerId)[1],b=ec.getBoundingClientRect(),d0=Math.hypot(old[0]-o[0],old[1]-o[1]),d1=Math.hypot(e.clientX-o[0],e.clientY-o[1]);V.x-=(e.clientX-old[0])/2/V.k;V.y-=(e.clientY-old[1])/2/V.k;zoom(d1/Math.max(20,d0),(e.clientX+o[0])/2-b.left,(e.clientY+o[1])/2-b.top)}fingers.set(e.pointerId,[e.clientX,e.clientY])}
+ if(!act||act.t=='pinch')return;const p=toM(e)
+ if(act.t=='pan'){V.x=act.v.x-(e.clientX-act.c[0])/V.k;V.y=act.v.y-(e.clientY-act.c[1])/V.k}
+ else if(act.t=='wall'){let q=snap(p);const dx=Math.abs(p[0]-act.a[0]),dy=Math.abs(p[1]-act.a[1]);if(dy<dx*.3)q=[q[0],act.a[1]];else if(dx<dy*.3)q=[act.a[0],q[1]];act.b=q}
+ else if(act.t=='room')act.b=snap(p);else if(act.t=='ext')act.b=[r1(p[0]),r1(p[1])]
+ else if(act.t=='drag'){const h=act.h;if(h.k=='o'){const o=doc.o[h.i],q=pick(p,40/V.k);if(q){const f=fit({...o,x:q.x,y:q.y});if(f)Object.assign(o,f)}}
+  else if(h.k=='l'){doc.l[h.i].x=r2(p[0]);doc.l[h.i].y=r2(p[1])}
+  else if(h.k=='x'){const s=act.o0.x[h.i],dx=r1(p[0]-act.p[0]),dy=r1(p[1]-act.p[1]);doc.x[h.i]=[s[0]+dx,s[1]+dy,s[2]+dx,s[3]+dy]}
+  else{const g=act.g;if(g.free){const dx=r1(p[0]-act.p[0])-(act.dx||0),dy=r1(p[1]-act.p[1])-(act.dy||0);act.dx=(act.dx||0)+dx;act.dy=(act.dy||0)+dy;const w=g.W[0];w[0]+=dx;w[2]+=dx;w[1]+=dy;w[3]+=dy;for(const o of g.o){o.x+=dx;o.y+=dy}}
+   else{const want=g.c+p[g.k]-act.p[g.k],t=[0,0];t[g.k]=want;t[1-g.k]=1e9;const skip=new Set([...g.W,...g.show]),n=Math.abs(want-g.c)<.05?g.c:snap(t,skip)[g.k];for(const w of g.W)w[g.k]=w[g.k+2]=n;for(const[z,i]of g.ends)z[i]=n;for(const o of g.o)o[g.k?'y':'x']=n}}}
+ edDraw()}
+ec.onpointerup=ec.onpointercancel=e=>{fingers.delete(e.pointerId);const A=act;if(!A)return;if(A.t=='pinch'){if(!fingers.size)act=null;return}act=null;const cancel=e.type=='pointercancel'
+ if(cancel){if(A.before)doc=JSON.parse(A.before)}
+ else if(A.t=='drag')commit(A.before)
+ else if(A.t!='pan'){const[a,b]=[A.a,A.b],w=Math.abs(a[0]-b[0]),h=Math.abs(a[1]-b[1]),x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1])
+  if(A.t=='wall'){if(Math.hypot(w,h)>=.2)change(()=>{doc.w.push([...a,...b]);sel=null});else edNote='Arraste para traçar a parede.'}
+  else if(w<.5||h<.5)edNote='Arraste na diagonal para abrir o retângulo.'
+  else if(A.t=='ext')change(()=>{doc.x.push([x0,y0,x1,y1]);sel=null})
+  else change(()=>{doc.w.push([x0,y0,x1,y0],[x0,y1,x1,y1],[x0,y0,x0,y1],[x1,y0,x1,y1]);doc.l.push({x:r2((x0+x1)/2),y:r2((y0+y1)/2),n:'Ambiente '+(doc.l.length+1)});sel={k:'l',i:doc.l.length-1}})}
+ edUi()}
+function edDraw(){const w=ec.clientWidth,h=ec.clientHeight,dp=Math.min(2,devicePixelRatio||1);if(!w)return;if(ec.width!=Math.round(w*dp)||ec.height!=Math.round(h*dp)){ec.width=Math.round(w*dp);ec.height=Math.round(h*dp)}
+ const g=ec.getContext('2d'),X=x=>(x-V.x)*V.k,Y=y=>(y-V.y)*V.k,blue='#1557c0',ink='#1d1513',is=(k,i)=>sel&&sel.k==k&&sel.i==i;g.setTransform(dp,0,0,dp,0,0);g.fillStyle='#fbfaf8';g.fillRect(0,0,w,h);g.lineWidth=1
+ for(let x=Math.ceil(V.x);X(x)<w;x++){g.strokeStyle=x%5?'#ebe6e2':'#d2c9c4';g.beginPath();g.moveTo(X(x),0);g.lineTo(X(x),h);g.stroke()}for(let y=Math.ceil(V.y);Y(y)<h;y++){g.strokeStyle=y%5?'#ebe6e2':'#d2c9c4';g.beginPath();g.moveTo(0,Y(y));g.lineTo(w,Y(y));g.stroke()}
+ g.font='600 13px Barlow,sans-serif';g.textAlign='center';g.textBaseline='middle'
+ const tag=(t,x,y,bg='#1557c0',fg='#fff')=>{const m=g.measureText(t).width+12;x=Math.max(m/2+2,Math.min(w-m/2-2,x));y=Math.max(13,Math.min(h-13,y));g.fillStyle=bg;g.beginPath();g.roundRect(x-m/2,y-10.5,m,21,4);g.fill();g.fillStyle=fg;g.fillText(t,x,y+.5)}
+ const zone=(e,on)=>{g.save();g.beginPath();g.rect(X(e[0]),Y(e[1]),(e[2]-e[0])*V.k,(e[3]-e[1])*V.k);g.fillStyle='rgba(15,122,77,.12)';g.fill();g.strokeStyle='#0f7a4d';g.lineWidth=on?3:1.5;g.setLineDash([6,4]);g.stroke();g.restore()}
+ doc.x.forEach((e,i)=>{zone(e,is('x',i));tag('Externa',X((e[0]+e[2])/2),Y((e[1]+e[3])/2)+(e[3]-e[1]>1.4?20:0),'#0f7a4d')})
+ g.lineCap='square';const line=(q,c,t=TH)=>{g.strokeStyle=c;g.lineWidth=Math.max(3,t*V.k);g.beginPath();g.moveTo(X(q[0]),Y(q[1]));g.lineTo(X(q[2]),Y(q[3]));g.stroke()}
+ doc.w.forEach((q,i)=>line(q,is('w',i)?blue:ink))
+ doc.o.forEach((o,i)=>{const s=is('o',i),l=o.len*V.k,t=Math.max(4,TH*V.k);g.save();g.translate(X(o.x),Y(o.y));g.rotate(o.a);g.fillStyle=o.on?'#fbfaf8':'#a3948d';g.fillRect(-l/2,-t/2-1,l,t+2);g.strokeStyle=g.fillStyle=s?blue:o.t=='win'?'#2f7fc4':'#9a5b2e';g.lineWidth=s?3:2;g.lineCap='butt';g.beginPath()
+  if(o.t=='win'){g.moveTo(-l/2,-t/4);g.lineTo(l/2,-t/4);g.moveTo(-l/2,t/4);g.lineTo(l/2,t/4)}else if(o.on){g.moveTo(-l/2,0);g.lineTo(-l/2,-l);g.arc(-l/2,0,l,-Math.PI/2,0)}else{g.moveTo(-l/2,0);g.lineTo(l/2,0)}g.stroke();if(s){g.beginPath();g.arc(-l/2,0,4,0,7);g.arc(l/2,0,4,0,7);g.fill()}g.restore()})
+ doc.l.forEach((l,i)=>is('l',i)?tag(l.n,X(l.x),Y(l.y)):tag(l.n,X(l.x),Y(l.y),'rgba(255,255,255,.88)',ink))
+ const size=q=>{const m=[(q[0]+q[2])/2,(q[1]+q[3])/2];tag(nf(wl(q),2)+' m',X(m[0]),Y(m[1])-(isH(q)?18:0))};if(sel&&sel.k=='w'&&doc.w[sel.i])size(doc.w[sel.i]);if(sel&&sel.k=='o'&&doc.o[sel.i]){const o=doc.o[sel.i];tag(nf(o.len)+' m',X(o.x),Y(o.y)+24)}
+ if(act&&act.g&&act.g.show)act.g.show.forEach(size)
+ if(act&&act.a){const{a,b}=act;if(act.t=='wall'){line([...a,...b],blue);if(wl([...a,...b])>.05)size([...a,...b])}else{const q=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])],W=q[2]-q[0],H=q[3]-q[1];if(act.t=='ext')zone(q,1);else for(const z of[[q[0],q[1],q[2],q[1]],[q[0],q[3],q[2],q[3]],[q[0],q[1],q[0],q[3]],[q[2],q[1],q[2],q[3]]])line(z,blue);if(W>.2||H>.2)tag(`${nf(W)} × ${nf(H)} m`,X((q[0]+q[2])/2),Y((q[1]+q[3])/2))}}
+ if(!doc.w.length&&!act){g.fillStyle='#6b5c57';g.font='500 16px Barlow,sans-serif';g.fillText('Arraste aqui para criar o primeiro ambiente',w/2,h/2);g.font='500 13px Barlow,sans-serif'}
+ g.textAlign='left';g.fillStyle='#6b5c57';g.font='500 13px Barlow,sans-serif';const bar=V.k<14?5:1;g.fillRect(10,h-12,bar*V.k,3);g.fillText(bar+' m',10,h-22)}
+function edUi(){for(const[k]of TOOLS)press('e-'+k,et==k);$('edh').textContent=edNote||TOOLS.find(t=>t[0]==et)[2];$('eu').disabled=!undoL.length;$('er').disabled=!redoL.length;$('cl').disabled=!doc.w.length&&!doc.l.length&&!doc.x.length;edPanel();edDraw()}
+function edPanel(){const P=$('edp'),s=sel,o=s&&({w:doc.w,o:doc.o,l:doc.l,x:doc.x})[s.k][s.i];P.hidden=!o;if(!o){P.innerHTML='';return}const del='<button data-d>Excluir</button>'
+ if(s.k=='l'){P.innerHTML=`<label for="pn" style="font-weight:600">Nome do ambiente</label><input type="text" id="pn" maxlength="24"><div class="row">${NAMES.map(n=>`<button data-n="${n}">${n}</button>`).join('')}${del}</div>`;const e=$('pn');e.value=o.n;e.onchange=()=>{const v=e.value.trim();if(v&&v!=o.n)change(()=>o.n=v)};P.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>change(()=>{const n=b.dataset.n,c=doc.l.filter(l=>l!=o&&l.n.replace(/ \d+$/,'')==n).length;o.n=c?`${n} ${c+1}`:n}))}
+ else if(s.k=='o'){const d=o.t=='door';P.innerHTML=`<p>${d?'Porta':'Janela'}</p><label class="s" for="pl">Largura<output id="plo">${nf(o.len)} m</output><input type="range" id="pl" min="0.4" max="${d?3:4}" step="0.1"></label><div class="row"><button id="pon" aria-pressed="${!!o.on}">Aberta</button><button id="pof" aria-pressed="${!o.on}">Fechada</button>${del}</div>`;const e=$('pl');e.value=o.len;let b;e.oninput=()=>{b=b||snapshot();o.len=+e.value;const f=fit(o);if(f)Object.assign(o,f);$('plo').textContent=nf(o.len)+' m';edDraw()};e.onchange=()=>commit(b);$('pon').onclick=()=>change(()=>o.on=1);$('pof').onclick=()=>change(()=>o.on=0)}
+ else P.innerHTML=`<p>${s.k=='w'?`Parede de ${nf(wl(o),2)} m`:`Área externa de ${nf(o[2]-o[0])} × ${nf(o[3]-o[1])} m`}</p><div class="row">${del}</div>`
+ P.querySelector('[data-d]').onclick=()=>erase(s)}
+$('tools').innerHTML=TOOLS.map(([k,n])=>`<button id="e-${k}">${n}</button>`).join('');for(const[k]of TOOLS)$('e-'+k).onclick=()=>{et=k;edNote='';if(k!='move')sel=null;edUi()}
+const travel=(A,B)=>{if(!A.length)return;B.push(snapshot());doc=JSON.parse(A.pop());sel=null;edNote='';try{localStorage.setItem(DOC,JSON.stringify(doc))}catch{}edUi()}
+$('eu').onclick=()=>travel(undoL,redoL);$('er').onclick=()=>travel(redoL,undoL);$('zi').onclick=()=>zoom(1.35);$('zo').onclick=()=>zoom(1/1.35);$('zf').onclick=edFit
+$('cl').onclick=()=>{change(()=>{doc=EMPTY();sel=null});edNote='Tudo apagado. Use Desfazer para voltar.';edUi();edFit()};$('ex').onclick=()=>{change(()=>{doc=JSON.parse(JSON.stringify(HOUSE));sel=null});et='move';edUi();edFit()}
+// ---------- desenho -> planta para o simulador ----------
+$('go').onclick=()=>{const W=doc.w;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const w of W){x0=Math.min(x0,w[0],w[2]);x1=Math.max(x1,w[0],w[2]);y0=Math.min(y0,w[1],w[3]);y1=Math.max(y1,w[1],w[3])}
+ if(W.length<3||x1-x0<1.5||y1-y0<1.5){edNote='Desenhe pelo menos um ambiente fechado antes de simular.';edUi();return}
+ const k=Math.min(60,820/Math.max(x1-x0,y1-y0)),m=36,X=x=>(x-x0)*k+m,Y=y=>(y-y0)*k+m,c=document.createElement('canvas');c.width=Math.ceil((x1-x0)*k+2*m);c.height=Math.ceil((y1-y0)*k+2*m);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height)
+ g.strokeStyle='#000';g.lineCap='square';g.lineWidth=TH*k;for(const w of W){g.beginPath();g.moveTo(X(w[0]),Y(w[1]));g.lineTo(X(w[2]),Y(w[3]));g.stroke()}
+ const S=[];for(const o of doc.o)if(o.on){const l=o.len/2,a=Math.cos(o.a)*l,b=Math.sin(o.a)*l;g.save();g.translate(X(o.x),Y(o.y));g.rotate(o.a);g.fillStyle='#fff';g.fillRect(-l*k,-TH*k/2-1.5,2*l*k,TH*k+3);g.strokeStyle='#bbb';g.lineWidth=1;g.beginPath();if(o.t=='win'){g.moveTo(-l*k,-2);g.lineTo(l*k,-2);g.moveTo(-l*k,2);g.lineTo(l*k,2)}else{g.moveTo(-l*k,0);g.lineTo(-l*k,-2*l*k);g.arc(-l*k,0,2*l*k,-Math.PI/2,0)}g.stroke();g.restore();S.push([X(o.x-a),Y(o.y-b),X(o.x+a),Y(o.y+b)])}
+ Object.assign(st,{thr:55,thk:2,hollow:false,wm:x1-x0+TH,seals:S,strokes:doc.x.map(e=>[3,X(e[0]),Y(e[1]),X(e[2]),Y(e[3])]),names:doc.l.map(l=>[X(l.x),Y(l.y),l.n]),vw:'sim',view:0,play:true});setPic(c,false);st.img=c.toDataURL('image/png');show();build();scrollTo(0,0)}
+function start(){try{if(localStorage.getItem('vento-modo')=='des')mode='des'}catch{}try{const d=JSON.parse(localStorage.getItem(DOC));if(d&&d.w)doc=d}catch{}open(1)
+ new ResizeObserver(()=>{editing()?edSize():paint()}).observe($('mode'));document.fonts?.ready.then(()=>editing()?edDraw():paint());requestAnimationFrame(frame)}
 start()
 }
 </script></body></html>
