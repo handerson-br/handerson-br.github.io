@@ -63,21 +63,25 @@ input[type=range]{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:
 <canvas id="cv" role="img" aria-label="Planta vista de cima com o fluxo de ar"></canvas>
 <div id="bar"></div><div class="ends"><span id="e0"></span><span id="e1"></span><span id="e2"></span></div>
 <div class="row" style="margin-top:12px"><button id="play"></button><button id="v0">Brisa</button><button id="v1">Ar renovado</button><button id="v2">Temperatura</button></div>
+<style>.sel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}.sel label{font-weight:500;display:grid;gap:4px}.sel select{width:100%;padding:0 8px;font-size:16px}</style>
+<h2 style="margin-top:22px">Local e clima</h2>
+<div class="sel"><label for="city">Cidade<select id="city"></select></label><label for="mon">Mês<select id="mon"></select></label><label for="env" style="grid-column:1/-1">Em volta da casa<select id="env"></select></label></div>
+<p class="dim" id="clim" style="margin:10px 0 8px"></p><button id="useclim">Usar o clima da cidade</button>
 <label class="s" for="wind">Vento vem de<output id="windo"></output><input type="range" id="wind" min="0" max="345" step="15"></label>
 <label class="s" for="north">Topo da planta aponta para<output id="northo"></output><input type="range" id="north" min="0" max="345" step="15"></label>
-<label class="s" for="spd">Velocidade do vento<output id="spdo"></output><input type="range" id="spd" min="0.5" max="8" step="0.5"></label>
+<label class="s" for="spd">Velocidade do vento<output id="spdo"></output><input type="range" id="spd" min="0.2" max="8" step="0.1"></label>
 <h2 style="margin-top:24px">Sol e temperatura</h2>
 <label class="s" for="tout">Temperatura fora<output id="touto"></output><input type="range" id="tout" min="10" max="42" step="1"></label>
 <label class="s" for="hr">Hora do dia<output id="hro"></output><input type="range" id="hr" min="5" max="19" step="0.5"></label>
 <label class="s" for="eave">Beiral do telhado<output id="eaveo"></output><input type="range" id="eave" min="0" max="2" step="0.1"></label>
-<style>.sel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}.sel label{font-weight:500;display:grid;gap:4px}.sel select{width:100%;padding:0 8px;font-size:16px}</style>
-<div class="sel"><label for="lat">Cidade<select id="lat"></select></label><label for="mon">Mês<select id="mon"></select></label><label for="sky">Céu<select id="sky"></select></label><label for="col">Cor das paredes<select id="col"></select></label><label for="roof" style="grid-column:1/-1">Cobertura<select id="roof"></select></label></div>
+
+<div class="sel"><label for="sky">Céu<select id="sky"></select></label><label for="col">Cor das paredes<select id="col"></select></label><label for="roof" style="grid-column:1/-1">Cobertura<select id="roof"></select></label></div>
 </div><div>
 <p id="verd" aria-live="polite"></p><p class="dim" id="why"></p>
 <div class="bars" id="rooms"></div>
 <div id="heat" style="margin-bottom:22px"><h2>Calor na casa</h2><p id="hot"></p><button id="cool">Testar soluções contra o calor</button><div class="bars" id="cools"></div></div>
 <h2>Qual é a melhor posição?</h2>
-<p class="dim">Mantém o vento e gira a casa em passos de 45°. Considera só a brisa, não o sol. Pode levar cerca de um minuto. Trate diferenças de até 5 pontos como empate.</p>
+<p class="dim">Gira a casa em passos de 45° e compara a sensação média no dia (9h, 12h e 15h30), somando brisa, sol e temperatura. A primeira é a mais perto de 25 °C. Pode levar cerca de um minuto. Trate diferenças de até 0,3 °C como empate.</p>
 <button id="test">Testar 8 posições</button>
 <div class="bars" id="pos"></div>
 <button id="orig" hidden></button>
@@ -88,7 +92,7 @@ input[type=range]{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:
 .ck{display:flex;gap:10px;align-items:center;min-height:44px}.ck input{width:22px;height:22px;accent-color:var(--ink);flex:none}
 </style>
 <div id="arq" class="simv"><h2>Como melhorar esta planta</h2>
-<p class="dim" style="max-width:68ch">Encontra os ambientes abafados, testa mudanças com o vento escolhido e mostra as que mais ajudam: janelas, passagens de ar, integração de ambientes e mudança de paredes internas. Leva de um a dois minutos. O contorno da casa não muda. Dê nome aos ambientes antes (Quarto, Cozinha, Banheiro), porque isso evita ideias como ligar a cozinha ao quarto.</p>
+<p class="dim" style="max-width:68ch">Encontra os ambientes abafados, testa mudanças com o vento e o sol escolhidos e mostra as que mais ajudam no conforto: janelas, passagens de ar, integração de ambientes e mudança de paredes internas. Leva de um a dois minutos. O contorno da casa não muda. Dê nome aos ambientes antes (Quarto, Cozinha, Banheiro), porque isso evita ideias como ligar a cozinha ao quarto.</p>
 <label class="ck"><input type="checkbox" id="fac" checked>Permitir abrir ou alargar janelas na fachada (desmarque para apartamento)</label>
 <button id="sug" class="main">Analisar e sugerir</button><div id="out" aria-live="polite"></div></div>
 <style>
@@ -109,6 +113,7 @@ input[type=range]{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:
 <p class="dim">Brisa perceptível é ar a partir de 0,25 m/s. A posição é favorável quando pelo menos 65% da área interna passa disso, parcial entre 40% e 65%, e desfavorável abaixo. Esses cortes são um critério deste app, não uma norma.</p>
 <p class="dim">A simulação é um corte horizontal 2D: trata portas e janelas como vãos do piso ao teto e o vento não passa por cima do telhado. Por isso as velocidades tendem a sair maiores que as reais. Use para comparar posições e aberturas. Corredores estreitos são somados ao ambiente vizinho. Vizinhos, muros, árvores e calor não entram, a menos que você desenhe os obstáculos. Para decidir uma obra, confirme com um arquiteto.</p>
 <p class="dim">A temperatura soma o calor do sol nas paredes externas, na cobertura e o que entra direto pelas janelas, e desconta o que o vento leva embora. É uma estimativa com o sol parado naquela hora: tijolo e concreto atrasam o calor em algumas horas, e pessoas, fogão, aparelhos e ar-condicionado não entram. Considera paredes de tijolo rebocado, pé-direito de 2,7 m, janelas abertas sem cortina e hora solar, que pode diferir do relógio. Vizinhos e árvores não fazem sombra, a menos que estejam desenhados. Use para comparar cômodos, horários e soluções, não como previsão exata.</p>
+<p class="dim">O clima automático usa médias mensais de 2001 a 2025 da NASA (projeto POWER), só para as capitais. Elas representam uma região de uns 50 km: brisa do mar, morros e prédios mudam o vento de cada rua, e ele costuma variar ao longo do dia. A velocidade é medida a 10 m de altura e reduzida para a altura da casa conforme o que há em volta. Se você conhece o vento do lugar, ajuste à mão. A sensação desconta o alívio da brisa na pele e também é uma estimativa.</p>
 <p class="dim">A imagem fica só neste aparelho.</p></div>
 </main>
 <script>
@@ -153,7 +158,7 @@ function makeSim(W,H,s0,ins,ang,plain,U0=1,init){
     if(A!=1&&L!=1&&A!=3&&L!=3&&!(A&&L))u[n]-=p[n]-p[n-1]
     if(A!=1&&T!=1&&A!=3&&T!=3&&!(A&&T))v[n]-=p[n]-p[n-W]}
    if(!plain)tracer()
-   if(!plain)for(let n=0;n<N;n++){fu[n]+=u[n];fv[n]+=v[n]} // logo após a projeção: campo sem divergência
+   for(let n=0;n<N;n++){fu[n]+=u[n];fv[n]+=v[n]} // logo após a projeção: campo sem divergência
    a.set(u);b.set(v);adv(u,a,true);adv(v,b,false);let z=u;u=a;a=z;z=v;v=b;b=z
    for(const n of inside)acc[n]+=Math.hypot((u[n]+u[n+1])/2,(v[n]+v[n+W])/2);k++
    if(k>2500){for(let n=0;n<N;n++){acc[n]/=2;fu[n]/=2;fv[n]/=2}k/=2}}}
@@ -161,14 +166,14 @@ function makeSim(W,H,s0,ins,ang,plain,U0=1,init){
 const WARM=800,AVG=320
 const work=`${makeSim}
 onmessage=e=>{const{W,H,s,ins,ang,id,warm,avg,init,state}=e.data,S=makeSim(W,H,s,ins,ang,1,1,init);for(let i=0;i<warm;i++)S.step();S.mean();for(let i=0;i<avg;i++)S.step()
-const r=new Float32Array(W*H);for(const n of S.inside)r[n]=S.acc[n]/S.k/S.U0;postMessage({id,r,st:state?{u:Float32Array.from(S.u),v:Float32Array.from(S.v),p:Float32Array.from(S.p)}:null})}`
+const r=new Float32Array(W*H);for(const n of S.inside)r[n]=S.acc[n]/S.k/S.U0;const fu=Float32Array.from(S.fu,x=>x/S.k),fv=Float32Array.from(S.fv,x=>x/S.k);postMessage({id,r,fu,fv,st:state?{u:Float32Array.from(S.u),v:Float32Array.from(S.v),p:Float32Array.from(S.p)}:null})}`
 // ================= Estado =================
 const $=i=>document.getElementById(i),nf=(x,d=1)=>x.toFixed(d).replace('.',',')
 const KEYS={imp:'vento-planta-1',des:'vento-desenho-sim'},DOC='vento-desenho-1',P0=110,MG=42,THRESH=.25,CR=22 // CR: células do domínio fora da tela
-const DIR=['Norte','Norte-nordeste','Nordeste','Leste-nordeste','Leste','Leste-sudeste','Sudeste','Sul-sudeste','Sul','Sul-sudoeste','Sudoeste','Oeste-sudoeste','Oeste','Oeste-noroeste','Noroeste','Norte-noroeste']
+const RAD=Math.PI/180,DIR=['Norte','Norte-nordeste','Nordeste','Leste-nordeste','Leste','Leste-sudeste','Sudeste','Sul-sudeste','Sul','Sul-sudoeste','Sudoeste','Oeste-sudoeste','Oeste','Oeste-noroeste','Noroeste','Norte-noroeste']
 const mod=a=>(a%360+360)%360,dname=a=>a%45?`${DIR[Math.round(mod(a)/22.5)%16]} (${mod(a)}°)`:DIR[mod(a)/22.5]
 const DEMO=[[2.5,5.75,'Sala'],[2.5,1.75,'Cozinha'],[6,1.75,'Banheiro'],[9.5,1.75,'Suíte'],[6.75,6.3,'Quarto 1'],[10.3,6.3,'Quarto 2'],[8,4,'Corredor']]
-const FRESH=()=>({img:null,wind:90,north:0,spd:3,wm:12,thr:55,thk:4,hollow:false,strokes:[],names:[],seals:null,vw:'edit',view:0,play:true,tout:30,hr:15,mon:new Date().getMonth(),lat:-3.7,sky:0,col:1,roof:0,eave:.5})
+const FRESH=()=>({img:null,wind:90,north:0,spd:3,wm:12,thr:55,thk:4,hollow:false,strokes:[],names:[],seals:null,vw:'edit',view:0,play:true,tout:30,hr:15,mon:new Date().getMonth(),city:null,env:1,auto:true,lat:-3.7,sky:0,col:1,roof:0,eave:.5})
 let mode='imp',st=FRESH();const editing=()=>mode=='des'&&st.vw=='edit'
 let pic,raw,grid,sim,rooms=[],lab,tested=[],tool=0,busy=0,runId=0,workers=[]
 const save=()=>{try{localStorage.setItem(KEYS[mode],JSON.stringify(st));localStorage.setItem('vento-modo',mode)}catch{}}
@@ -278,9 +283,9 @@ function pool(jobs,each){const id=runId,url=URL.createObjectURL(new Blob([work],
   w.onmessage=e=>{if(id!=runId)return;each(e.data);next();if(!--left)ok()};w.onerror=e=>{if(id==runId)no(e)};workers.push(w);next()}})}
 const lock=()=>{busy=1;$('test').disabled=$('sug').disabled=true}
 function test(){stopTest();lock();const a0=rel();let done=0;tested=[];const tell=()=>$('test').textContent=`Testando ${done} de 8…`;tell()
- pool([...Array(8)].map((_,i)=>{const a=mod(a0+i*45);return{id:a,ang:a*Math.PI/180}}),d=>{tested.push({a:d.id,f:d.r});done++;tell();showTest()}).then(()=>{stopTest();showTest()},()=>{stopTest();$('test').textContent='Não consegui testar. Tentar de novo'})}
+ pool([...Array(8)].map((_,i)=>{const a=mod(a0+i*45);return{id:a,ang:a*Math.PI/180}}),d=>{const src=pack(d,grid.s);tested.push({a:d.id,f:d.r,src,day:dayScore({...st,north:mod(st.wind-d.id)},src)});done++;tell();showTest()}).then(()=>{stopTest();showTest();heatUi()},()=>{stopTest();$('test').textContent='Não consegui testar. Tentar de novo'})}
 // ================= Arquiteto: diagnóstico e soluções =================
-let sugs=[],baseF=null,applied=null
+let sugs=[],baseF=null,baseSrc=null,baseDay=null,applied=null
 const SIDE=['de cima','da direita','de baixo','da esquerda'],side=k=>`parede ${dname(mod(k*90+st.north)).toLowerCase()} (${SIDE[k]} na planta)`
 const isBath=n=>/banh|bwc|\bwc\b|lavabo|sanit/i.test(n),isBed=n=>/quarto|su[ií]te|dorm/i.test(n),isKit=n=>/coz|servi/i.test(n)
 // trechos de parede: orientação v (vertical) ou h, posição a0..a1 (espessura), extensão b0..b1, ambientes dos dois lados (-1 = fora)
@@ -324,42 +329,74 @@ function ideas(e){const{dx,W}=grid,m=x=>Math.max(1,Math.round(x/dx)),nm=i=>rooms
  const top=(L,n)=>L.sort((a,b)=>b.w-a.w).slice(0,n);return[...top(win,7),...top(wide,3),...top(pass,5),...top(join,2),...top(move,4)]}
 const clash=(A,B)=>A.ops.some(a=>B.ops.some(b=>a[1]<=b[3]+3&&b[1]<=a[3]+3&&a[2]<=b[4]+3&&b[2]<=a[4]+3))
 async function suggest(){if(!sim||!rooms.length)return;if(applied!=null)apply(null);clearSug();stopTest();lock();const id=runId,say=t=>$('sug').textContent=t;say('Medindo a planta atual…')
- try{let init;await pool([{id:0,s:grid.s0,state:1}],d=>{baseF=d.r;init=d.st});const e=rate(baseF,grid.s0),C=ideas(e);showSug();let k=0,tot=C.length;say(`Testando ideia 0 de ${tot}…`)
-  await pool(C.map((c,i)=>({id:i,s:c.s=patch(c.ops),init,warm:320,avg:200})),d=>{C[d.id].g=rate(d.r,C[d.id].s).p-e.p;say(`Testando ideia ${++k} de ${tot}…`)})
-  const L=C.filter(c=>c.g>2).sort((a,b)=>b.g-a.g),pick=[];for(const c of L)if(pick.length<3&&!pick.some(q=>clash(q,c)))pick.push(c)
+ try{let init;await pool([{id:0,s:grid.s0,state:1}],d=>{baseF=d.r;init=d.st;baseSrc=pack(d,grid.s0);baseDay=dayScore(st,baseSrc)});const e=rate(baseF,grid.s0),C=ideas(e);showSug();let k=0,tot=C.length;say(`Testando ideia 0 de ${tot}…`)
+  await pool(C.map((c,i)=>({id:i,s:c.s=patch(c.ops),init,warm:320,avg:200})),d=>{const c=C[d.id];c.g=rate(d.r,c.s).p-e.p;c.h=baseDay.dev-dayScore(st,pack(d,c.s)).dev;say(`Testando ideia ${++k} de ${tot}…`)})
+  const L=C.filter(c=>c.h>.1||(c.g>2&&c.h>-.1)).sort((a,b)=>b.h-a.h),pick=[];for(const c of L)if(pick.length<3&&!pick.some(q=>clash(q,c)))pick.push(c)
   // finalistas, sem repetir variações da mesma parede, simulados do zero e por mais tempo
   const fin=[],num=new Map();for(const c of L){const q=num.get(c.t)||0;if(!q&&fin.length<5){fin.push(c);num.set(c.t,1)}}for(const c of pick)if(!fin.includes(c))fin.push(c)
   const heavy=q=>['Obra leve','Obra média','Obra pesada'][Math.max(...q.map(c=>['Obra leve','Obra média','Obra pesada'].indexOf(c.kind)))]
   for(const n of[2,3])if(pick.length>=n){const q=pick.slice(0,n),c={kind:heavy(q),pack:q,t:`Combinar ${n} mudanças`,d:q.map(x=>x.t).join('; ')+'.',ops:q.flatMap(x=>x.ops)};c.s=patch(c.ops);fin.push(c)}
-  k=0;say(`Confirmando 0 de ${fin.length}…`);await pool(fin.map((c,i)=>({id:i,s:c.s})),d=>{fin[d.id].f=d.r;say(`Confirmando ${++k} de ${fin.length}…`)})
-  if(id!=runId)return;sugs=fin;tried=C;stopTest();showSug(true)}
+  k=0;say(`Confirmando 0 de ${fin.length}…`);await pool(fin.map((c,i)=>({id:i,s:c.s})),d=>{const c=fin[d.id];c.f=d.r;c.src=pack(d,c.s);c.day=dayScore(st,c.src);say(`Confirmando ${++k} de ${fin.length}…`)})
+  if(id!=runId)return;sugs=fin;tried=C;stopTest();showSug(true);heatUi()}
  catch(err){stopTest();$('sug').textContent='Não consegui analisar. Tentar de novo'}}
 const esc=t=>t.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`)
 let order=[],tried=[]
 function showSug(end){if(!baseF)return;const e=rate(baseF,grid.s0),D=diagnose(e);let o=`<h3>Diagnóstico: ${Math.round(e.p)}% da área com brisa</h3>`
  o+=D.length?`<ul>${D.map(d=>`<li><b>${esc(rooms[d.i].name)}</b> (${Math.round(d.p)}%): ${esc(d.t)}</li>`).join('')}</ul>`:'<p>Todos os ambientes têm brisa em pelo menos metade da área.</p>'
- if(end||sugs.length){order=sugs.map(c=>({c,e:rate(c.f,c.s)})).map(x=>({...x,g:x.e.p-e.p})).filter(x=>x.g>=5).sort((a,b)=>b.g-a.g)
-  o+='<h3>Soluções testadas</h3>'+(order.length?order.map((x,i)=>{const up=x.e.R.map((q,j)=>[q.p-e.R[j].p,rooms[j].name]).sort((a,b)=>b[0]-a[0]),dn=up.filter(q=>q[0]<=-10).reverse();return`<div class="sg"><div class="hd"><b>${esc(x.c.t)}</b><strong>+${Math.round(x.g)} pontos</strong></div><p>${esc(x.c.d)}</p><p class="dim">${x.c.kind}. Casa: ${Math.round(e.p)}% → ${Math.round(x.e.p)}%. Mais ganho em ${esc(up[0][1])} (+${Math.round(up[0][0])}).${dn.length?` Piora em ${esc(dn.map(q=>`${q[1]} (−${Math.round(-q[0])})`).join(', '))}.`:''}</p><button data-i="${i}" aria-pressed="${applied==x.c}">${applied==x.c?'Voltar ao original':'Ver na planta'}</button></div>`}).join(''):'<p>Nenhuma mudança testada melhorou pelo menos 5 pontos. Girar a casa ou mudar várias aberturas pode render mais.</p>')
+ if(end||sugs.length){order=sugs.map(c=>({c,e:rate(c.f,c.s)})).map(x=>({...x,g:x.e.p-e.p,h:baseDay.dev-x.c.day.dev,ds:x.c.day.sens-baseDay.sens})).filter(x=>x.h>=.2||(x.g>=5&&x.h>-.1)).sort((a,b)=>b.h-a.h)
+  o+='<h3>Soluções testadas</h3><p class="dim">Ordenadas pelo conforto no dia, somando brisa, sol e temperatura.</p>'+(order.length?order.map((x,i)=>{const up=x.e.R.map((q,j)=>[q.p-e.R[j].p,rooms[j].name]).sort((a,b)=>b[0]-a[0]),dn=up.filter(q=>q[0]<=-10).reverse();return`<div class="sg"><div class="hd"><b>${esc(x.c.t)}</b><strong>${x.ds<0?'−':'+'}${nf(Math.abs(x.ds))} °C</strong></div><p>${esc(x.c.d)}</p><p class="dim">${x.c.kind}. Sensação média no dia: ${nf(baseDay.sens)} → ${nf(x.c.day.sens)} °C. Área com brisa: ${Math.round(e.p)}% → ${Math.round(x.e.p)}%.${up[0][0]>=5?` Mais brisa em ${esc(up[0][1])} (+${Math.round(up[0][0])}).`:''}${dn.length?` Menos brisa em ${esc(dn.map(q=>`${q[1]} (−${Math.round(-q[0])})`).join(', '))}.`:''}</p><button data-i="${i}" aria-pressed="${applied==x.c}">${applied==x.c?'Voltar ao original':'Ver na planta'}</button></div>`}).join(''):'<p>Nenhuma mudança testada trouxe melhora relevante no conforto. Girar a casa ou mudar várias aberturas pode render mais.</p>')
   const shown=new Set(order.flatMap(x=>[x.c.t,...(x.c.pack||[]).map(q=>q.t)])),rest=[...new Set(tried.map(c=>c.t))].filter(t=>!shown.has(t))
   if(rest.length)o+=`<p><b>Também testei, com pouco ou nenhum ganho:</b> ${esc(rest.join('; '))}.</p>`
   if(!tried.some(c=>c.t.startsWith('Mover')))o+='<p>Nenhuma parede interna pôde ser movida sem bater em porta, soltar da parede vizinha ou apertar demais um ambiente.</p>'
   o+='<p class="dim">Antes de quebrar: a imagem não mostra o que é parede estrutural, pilar ou tubulação. Um arquiteto ou engenheiro precisa confirmar. Em apartamento, a fachada depende do condomínio.</p>'}
  $('out').innerHTML=o;$('out').querySelectorAll('button').forEach(b=>b.onclick=()=>{const c=order[+b.dataset.i].c;apply(applied==c?null:c);showSug(true);$('cv').scrollIntoView({block:'center'})})}
-function clearSug(){sugs=[];baseF=null;$('out').innerHTML=''}
+function clearSug(){sugs=[];baseF=baseSrc=baseDay=null;$('out').innerHTML=''}
 function apply(c){stopTest();applied=c;grid.s=c?c.s:grid.s0;tested=[];$('pos').innerHTML='';st.play=true;startSim();$('orig').hidden=!c;$('orig').textContent=c?'Voltar à planta original':''}
 const windChanged=()=>{st.play=true;if(busy||baseF){stopTest();const had=!!baseF;clearSug();if(had)$('out').innerHTML='<p class="dim">O vento mudou. Analise de novo para esta posição.</p>'}startSim();save();showTest()}
-function showTest(){if(!tested.length)return;const L=tested.map(t=>({a:t.a,p:rate(t.f).p,top:mod(st.wind-t.a)})).sort((x,y)=>y.p-x.p||x.top-y.top)
- $('pos').innerHTML=L.map((t,i)=>`<button class="po${i==0&&!busy?' best':''}" data-top="${t.top}"><span>Topo para ${dname(t.top)}${t.top==st.north?' (atual)':''}${i==0&&!busy?', melhor':''}</span><b>${Math.round(t.p)}%</b><span class="tr"><i style="width:${Math.max(2,t.p)}%;background:${col(t.p)}"></i></span></button>`).join('')
+function showTest(){if(!tested.length)return;const L=tested.map(t=>({a:t.a,p:rate(t.f).p,d:t.day,top:mod(st.wind-t.a)})).sort((x,y)=>x.d.dev-y.d.dev||x.top-y.top)
+ $('pos').innerHTML=L.map((t,i)=>`<button class="po${i==0&&!busy?' best':''}" data-top="${t.top}"><span>Topo para ${dname(t.top)}${t.top==st.north?' (atual)':''}${i==0&&!busy?', melhor':''}<br><span class="dim">Brisa em ${Math.round(t.p)}% da área, ar a ${nf(t.d.air)} °C</span></span><b>${nf(t.d.sens)} °C</b><span class="tr"><i style="width:${Math.max(2,t.p)}%;background:${col(t.p)}"></i></span></button>`).join('')
  $('pos').querySelectorAll('button').forEach(b=>b.onclick=()=>{st.north=+b.dataset.top;windChanged();$('cv').scrollIntoView({block:'center'})})}
 // ================= Sol e temperatura =================
 // Regime permanente sobre o campo médio de vento: advecção + difusão + ganho por paredes, cobertura e sol direto nas janelas.
-const CITY=[['Fortaleza',-3.7],['Belém',-1.5],['Manaus',-3.1],['São Luís',-2.5],['Teresina',-5.1],['Natal',-5.8],['João Pessoa',-7.1],['Recife',-8.1],['Maceió',-9.7],['Aracaju',-10.9],['Salvador',-13],['Palmas',-10.2],['Porto Velho',-8.8],['Rio Branco',-10],['Boa Vista',2.8],['Macapá',0],['Cuiabá',-15.6],['Brasília',-15.8],['Goiânia',-16.7],['Campo Grande',-20.5],['Belo Horizonte',-19.9],['Vitória',-20.3],['Rio de Janeiro',-22.9],['São Paulo',-23.6],['Curitiba',-25.4],['Florianópolis',-27.6],['Porto Alegre',-30]]
+// NASA POWER, médias mensais 2001-2025: [cidade, latitude, vento leste-oeste, vento norte-sul, velocidade a 10 m, temperatura média, amplitude diária]
+const CITY=[['Fortaleza',-3.7,'-5.5 -4.89 -4.23 -3.95 -4.61 -5.17 -5.94 -6.95 -7.58 -7.6 -7.35 -6.7','-.22 -.34 -.53 .18 1.42 2.47 2.83 2.69 2.09 1.21 .69 .32','5.82 5.27 4.73 4.56 5.23 6.09 6.92 7.79 8.16 7.92 7.53 6.88','27.5 27.39 27.33 27.19 27.22 26.71 26.43 26.63 27.01 27.43 27.74 27.85','3.44 3.1 2.82 2.52 2.83 3.47 4.22 4.93 4.94 4.56 4.2 3.83'],
+['Belém',-1.5,'-.65 -.6 -.55 -.5 -.7 -.9 -.96 -1 -1.05 -.96 -.9 -.81','-1.21 -1.1 -1.1 -.91 -.73 -.51 -.51 -.79 -1.16 -1.45 -1.43 -1.29','1.51 1.41 1.37 1.23 1.22 1.27 1.31 1.45 1.68 1.83 1.8 1.66','26.24 25.87 25.94 26.03 26.3 26.36 26.4 27.31 28.47 28.79 28.76 27.6','4.67 3.87 3.77 3.55 3.81 4.47 4.99 6.82 8.56 8.63 8.13 6.58'],
+['Manaus',-3.1,'-.91 -1.07 -1.02 -.84 -.89 -1.1 -1.11 -1.01 -.69 -.38 -.33 -.59','.02 .06 .15 .14 .17 .25 .19 -.22 -.32 -.11 .05 .05','1.21 1.26 1.22 1.15 1.17 1.29 1.33 1.34 1.29 1.18 1.1 1.14','26.47 26.21 26.17 26.13 26.18 26 26.27 27.55 28.95 29.16 28.41 27.09','4.34 4.3 4.1 3.84 3.85 4.28 4.92 6.18 7.31 6.88 5.85 4.74'],
+['São Luís',-2.5,'-1.8 -1.61 -1.38 -1.2 -1.48 -1.62 -1.7 -2 -2.29 -2.39 -2.37 -2.23','-1.65 -1.53 -1.51 -1.26 -.94 -.54 -.62 -1.06 -1.56 -1.85 -1.88 -1.73','2.54 2.35 2.19 1.95 1.95 1.98 2.08 2.45 2.91 3.13 3.09 2.9','27.15 26.59 26.43 26.38 26.66 26.58 26.64 27.51 28.02 28.17 28.26 28.03','4.87 4.06 3.63 3.23 3.52 4.19 4.91 6.59 6.87 6.36 5.99 5.55'],
+['Teresina',-5.1,'-1.03 -1.01 -.89 -.97 -1.34 -1.61 -1.77 -1.86 -2.04 -2 -1.64 -1.43','-.84 -.69 -.75 -.39 -.04 .46 .76 .76 .08 -.79 -1.05 -.93','1.91 1.74 1.68 1.66 1.85 2.13 2.37 2.53 2.69 2.79 2.56 2.29','27.35 26.3 26.15 25.91 26.32 26.86 27.82 29.21 30.69 31.29 30.81 29.58','8.57 7.33 6.97 6.75 8.02 9.61 10.92 12.3 13.05 12.9 12.02 10.63'],
+['Natal',-5.8,'-5.61 -5.35 -4.94 -4.61 -4.6 -4.82 -4.9 -5.28 -5.84 -6.3 -6.42 -6.19','2.3 2.48 2.1 2.86 3.7 4.66 5.13 5.56 5.02 3.7 2.63 2.34','6.33 6.16 5.69 5.76 6.21 6.99 7.42 7.85 7.89 7.53 7.14 6.86','27.38 27.69 27.85 27.77 27.48 26.71 25.99 25.8 26.03 26.54 26.97 27.31','2.21 2.19 2.1 1.92 1.94 1.87 1.99 2.23 2.37 2.39 2.34 2.28'],
+['João Pessoa',-7.1,'-4.54 -4.26 -3.87 -3.45 -3.23 -3.3 -3.29 -3.59 -4.17 -4.78 -5.12 -5.01','1.77 1.94 1.62 2.34 2.94 3.74 4.11 4.32 3.88 2.73 1.74 1.6','5.17 4.95 4.51 4.49 4.67 5.25 5.55 5.81 5.91 5.81 5.67 5.56','27.52 27.65 27.59 27.16 26.38 25.32 24.52 24.5 25.27 26.39 27.17 27.59','6.41 6.29 6.06 5.45 5.03 4.62 4.71 5.48 6.22 6.71 6.85 6.64'],
+['Recife',-8.1,'-4.35 -4.14 -3.85 -3.46 -3.21 -3.35 -3.29 -3.47 -3.88 -4.41 -4.75 -4.68','1.44 1.64 1.4 2.17 2.75 3.54 3.89 3.92 3.35 2.11 1.08 1.06','4.91 4.74 4.43 4.42 4.55 5.12 5.35 5.43 5.38 5.25 5.2 5.15','27.13 27.32 27.38 26.96 26.18 25.09 24.28 24.11 24.7 25.75 26.65 27.14','6.11 5.98 5.86 5.19 4.62 4.12 4.15 4.78 5.46 6.12 6.57 6.41'],
+['Maceió',-9.7,'-4.96 -4.73 -4.46 -4.01 -3.72 -4.08 -4.02 -4.14 -4.5 -5.02 -5.4 -5.29','.58 .8 .68 1.53 2.25 3.01 3.34 3.09 2.25 .86 -.18 -.07','5.36 5.09 4.86 4.66 4.74 5.33 5.5 5.4 5.38 5.52 5.77 5.66','27.03 27.25 27.44 27.17 26.3 25.25 24.4 24.18 24.7 25.65 26.49 26.98','5.07 4.93 5 4.48 3.77 3.34 3.35 3.83 4.44 5 5.51 5.43'],
+['Aracaju',-10.9,'-5.45 -5.25 -4.97 -4.52 -4.19 -4.62 -4.61 -4.77 -5.18 -5.61 -5.88 -5.7','.52 .81 .8 1.77 2.66 3.31 3.57 3.13 2.16 .8 -.19 -.17','5.86 5.64 5.43 5.23 5.39 5.95 6.12 5.98 6.01 6.1 6.23 6.06','27.12 27.39 27.65 27.48 26.69 25.76 24.94 24.67 25.15 25.91 26.47 26.9','2.61 2.55 2.6 2.37 1.99 1.83 1.86 2.16 2.48 2.66 2.76 2.74'],
+['Salvador',-13,'-2.89 -2.85 -2.62 -2.43 -2.19 -2.47 -2.53 -2.72 -2.89 -2.96 -2.96 -2.88','.34 .57 .62 1.31 1.77 1.97 2.02 1.79 1.23 .57 .11 -.03','3.23 3.19 3.04 3.06 3.19 3.38 3.47 3.48 3.46 3.39 3.3 3.2','26.97 27.15 27.27 26.65 25.42 24.33 23.51 23.43 24.2 25.42 26.28 26.85','6.49 6.31 6.19 5.43 4.7 4.39 4.57 5.15 5.98 6.52 6.73 6.9'],
+['Palmas',-10.2,'-.52 -.65 -.49 -1.07 -1.54 -2.36 -2.9 -3.33 -3.01 -1.61 -.93 -.63','-.5 -.47 -.25 .13 .77 .94 .72 .07 -.63 -.71 -.32 -.33','2.12 2.14 1.99 2.11 2.49 3.12 3.39 3.64 3.56 2.79 2.27 2.14','25.66 25.42 25.55 25.55 25.42 24.69 25.34 27.31 29.45 29.07 27.2 26.29','7.77 7.54 7.43 7.75 9.17 11.78 13.77 14.91 14.19 11.66 9.22 8.34'],
+['Porto Velho',-8.8,'-.12 -.21 -.18 -.21 -.33 -.34 -.14 .07 .01 -.03 -.04 -.04','-.34 -.33 -.28 -.07 .2 .24 .01 -.18 -.26 -.31 -.33 -.35','.7 .71 .71 .71 .78 .83 .85 .81 .76 .71 .69 .68','25.65 25.6 25.6 25.64 25.34 25.39 26.43 28.32 28.97 28.24 27.2 26.1','5.18 5.18 5.22 5.31 5.86 7.46 10.12 11.93 10.85 9.11 7.33 5.76'],
+['Rio Branco',-10,'.03 -.03 -.05 -.12 -.26 -.25 -.11 -.02 -.04 .02 .04 .08','-.46 -.43 -.32 -.11 .05 -.02 -.11 -.18 -.31 -.41 -.41 -.48','.7 .7 .69 .71 .77 .84 .87 .87 .82 .74 .71 .7','25.27 25.15 25.13 24.95 24.34 24.06 24.46 26.28 27.79 27.78 26.62 25.52','5.4 5.32 5.28 5.64 6.41 7.49 9.47 11.64 11.33 9.84 7.51 5.64'],
+['Boa Vista',2.8,'-3.67 -3.97 -3.73 -2.78 -2.2 -1.92 -1.7 -1.66 -1.77 -1.72 -1.93 -2.92','-2.39 -2.48 -1.79 -.74 -.63 -.65 -.36 -.41 -.58 -.55 -.88 -1.77','4.54 4.86 4.44 3.41 2.73 2.4 2.24 2.26 2.4 2.52 2.73 3.7','29.4 29.99 30.41 28.99 26.88 26.07 25.93 26.48 27.3 28.14 28.59 28.74','11.38 11.62 11.18 9.53 7.35 6.99 7.07 7.5 8.58 9.29 9.52 10.27'],
+['Macapá',0,'-.92 -.83 -.78 -.71 -.78 -.87 -.94 -1 -1.14 -1.33 -1.4 -1.17','-.82 -.82 -.79 -.64 -.53 -.44 -.41 -.49 -.51 -.6 -.66 -.73','1.36 1.3 1.24 1.11 1.07 1.12 1.15 1.24 1.37 1.55 1.61 1.49','26.38 25.72 25.71 25.67 25.82 25.65 25.71 26.23 27.05 28.44 28.87 27.69','6.79 5.69 5.34 4.75 4.7 5.11 5.57 6.59 8.03 9.89 10.09 8.26'],
+['Cuiabá',-15.6,'.17 -.05 -.17 -.7 -.93 -1.31 -1.48 -1.65 -1.09 -.6 -.32 .04','-1.84 -1.64 -1.17 -.48 -.15 -.72 -.64 -.53 -.42 -1.2 -1.66 -1.97','2.71 2.53 2.25 2.21 2.58 2.84 3.21 3.53 3.27 2.87 2.8 2.78','26.65 26.41 26.45 25.76 24.09 24.03 24.58 27.25 29.54 29.47 28.1 27.1','8.23 8.05 8.29 9.06 10.76 13.1 15.08 16.1 14.86 12.2 10.14 8.68'],
+['Brasília',-15.8,'-.56 -.84 -1.06 -1.99 -1.96 -2.79 -3.13 -3.27 -2.77 -1.72 -.47 -.17','-1.07 -.72 -.39 .21 .42 .02 -.23 -.3 -.5 -.48 -.89 -1.1','2.8 2.62 2.51 2.74 2.96 3.38 3.74 3.94 3.79 3.15 2.79 2.75','22.39 22.34 22.11 21.48 20.21 19.67 20.16 22.27 24.85 25.18 23.21 22.6','8.59 8.8 8.48 9.51 11.95 13.68 14.95 15.37 14.79 12.54 9.6 8.72'],
+['Goiânia',-16.7,'-.19 -.39 -.72 -1.66 -1.75 -2.41 -2.66 -2.76 -2.23 -1.17 -.17 .13','-1.33 -.98 -.68 -.07 .26 -.18 -.31 -.29 -.47 -.54 -.99 -1.36','2.74 2.5 2.38 2.59 2.87 3.25 3.69 3.92 3.74 3 2.68 2.7','23.31 23.23 23.07 22.4 20.56 20.18 20.88 23.48 26.27 26.13 24.17 23.58','8.32 8.35 8.36 9.32 11.3 12.86 14.69 15.55 14.69 12.33 9.63 8.5'],
+['Campo Grande',-20.5,'.13 -.14 -.55 -1.21 -1.21 -1.33 -1.42 -1.62 -1.24 -.9 -.5 .15','-1.33 -1.2 -.67 -.53 -.54 -1.13 -1.1 -.97 -.61 -.85 -.87 -1.28','2.93 2.77 2.72 2.9 3.19 3.44 3.77 4.04 3.91 3.39 3.2 3.01','25.06 25.05 24.84 23.45 20.08 19.32 19.42 21.59 24.19 25.45 25.3 25.46','8.72 9.24 10.03 10.94 11.54 12.24 13.83 15.5 14.95 12.18 10.98 9.52'],
+['Belo Horizonte',-19.9,'-1.34 -1.57 -1.67 -1.82 -1.29 -1.68 -2.03 -2.62 -2.74 -2.53 -1.82 -.87','-1.36 -1.11 -.46 -.03 -.01 -.45 -.52 -.64 -.76 -.67 -.83 -1.13','3.29 3.11 2.96 2.96 3.08 3.09 3.44 3.8 4.12 3.99 3.7 3.3','21.56 21.42 21.09 20.15 18.36 17.65 17.57 18.91 21.02 22.34 21.49 21.48','8.73 9.01 8.82 9.92 11.59 12.5 13.61 14.65 15.26 13.59 10.34 8.66'],
+['Vitória',-20.3,'-3.1 -3.01 -2.63 -2.29 -1.89 -2.23 -2.62 -2.99 -3.32 -3.47 -3.25 -2.93','-4.16 -3.44 -1.96 -.08 .53 -.8 -1.13 -1.49 -2.12 -2.52 -2.47 -3.85','6.34 5.71 5.29 4.89 5.23 5.16 5.64 5.99 6.6 6.61 6.41 6.31','26.05 26.5 26.6 25.98 24.53 23.58 22.92 22.74 22.97 23.71 24.44 25.37','1.71 1.7 1.56 1.52 1.59 1.65 1.72 1.8 1.93 1.86 1.68 1.75'],
+['Rio de Janeiro',-22.9,'-1.49 -1.59 -1.42 -1.19 -.56 -.69 -.92 -1.25 -1.59 -1.56 -1.52 -1.22','-.07 -.16 .41 .56 .47 -.1 -.06 .09 .48 .81 .87 .61','3.29 3.27 3.17 3.33 3.6 3.46 3.74 3.94 4.17 3.93 3.72 3.31','25.67 25.83 25.41 24.32 22.31 21.51 20.95 21.25 21.96 22.93 23.43 24.71','5.01 5.16 4.66 4.64 4.92 5.64 6.19 6.83 6.77 6.22 5.28 5.07'],
+['São Paulo',-23.6,'-.53 -.64 -1.09 -1.12 -.58 -.38 -.66 -1.1 -1.34 -1.49 -1.48 -.78','.01 .1 .56 .77 .23 -.36 -.19 .32 .81 1.2 1.08 .47','3.41 3.15 3.24 3.16 3.22 3.1 3.33 3.57 3.99 4.01 4.1 3.64','22.31 22.39 21.57 20.01 17.12 16.3 15.91 17.22 19.15 20.73 20.91 22.09','8.54 8.9 8.71 9.25 9.76 10.4 11.35 12.65 13.15 12.4 10.94 9.82'],
+['Curitiba',-25.4,'-.84 -.75 -.9 -.72 -.3 .05 -.11 -.46 -.87 -1.07 -1.23 -.86','-.09 -.09 0 -.1 -.2 -.62 -.63 -.58 -.4 -.23 -.09 -.11','2.01 1.91 1.88 1.82 1.88 1.88 1.95 2.03 2.17 2.18 2.19 2.06','21.37 21.44 20.57 18.72 15.33 13.96 13.57 14.76 16.54 18.34 19.22 20.89','9.15 9.22 9.28 9.58 9.25 9.41 10 11.31 11.4 10.92 10.75 10.36'],
+['Florianópolis',-27.6,'-1.53 -1.31 -1.21 -.64 -.02 .56 .44 .2 -.71 -1.2 -1.59 -1.43','-.35 -.41 -.16 -.17 .17 -.48 -.48 -.71 -.67 -.67 -.58 -.53','4.39 4.11 3.92 3.89 3.87 3.65 3.79 4.24 4.48 4.67 4.71 4.51','24.43 24.63 23.72 21.73 18.52 16.75 15.89 16.6 17.83 19.71 21.23 23.23','7.07 6.91 6.91 7.24 7.22 7.62 7.99 8.13 7.56 7.21 7.56 7.64'],
+['Porto Alegre',-30,'-1.71 -1.34 -1.33 -.56 -.12 .35 .23 -.28 -1 -1.4 -1.68 -1.59','.59 .49 .48 .24 .01 -.51 -.4 -.11 .47 .7 .67 .67','3.53 3.38 3.39 3.18 3.19 3.08 3.27 3.42 3.72 3.7 3.72 3.65','24.47 24.63 23.25 20.5 16.6 14.48 13.57 15.11 16.65 19.07 20.82 23.01','9.66 9.74 9.78 9.94 9.25 9.1 9.68 10.28 9.82 9.95 10.41 10.24']].map(([n,lat,...S])=>{const[u,v,ws,t,a]=S.map(s=>s.split(' ').map(Number));return{n,lat,u,v,ws,t,a}})
+const ENVI=[['Campo ou beira-mar, sem barreiras',.82],['Bairro de casas',.46],['Centro, com prédios em volta',.3]]
+const climT=hr=>{const c=CITY[st.city];return c.t[st.mon]+c.a[st.mon]/2*Math.cos(2*Math.PI*(hr-14.5)/24)}
+function clim(){const c=CITY[st.city],m=st.mon,ws=c.ws[m];return{dir:mod(Math.round(Math.atan2(-c.u[m],-c.v[m])/RAD/15)*15),spd:Math.max(.2,Math.round(ws*ENVI[st.env][1]*10)/10),ste:Math.hypot(c.u[m],c.v[m])/ws}}
+function applyAuto(){st.lat=CITY[st.city].lat;if(!st.auto)return;const c=clim();st.wind=c.dir;st.spd=c.spd;st.tout=Math.round(climT(st.hr))}
+const manual=()=>{st.auto=false}
 const MONTH=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'],SKY=[['Limpo',1,1],['Parcialmente nublado',.5,1.6],['Nublado',.05,1.5]],COLR=[['Claras',.3],['Médias',.5],['Escuras',.75]],ROOF=[['Telhado com forro',2,.7],['Telhado sem forro',4.5,.7],['Laje exposta',3.7,.65],['Telhado com isolamento térmico',.6,.7],['Outro andar em cima (sem sol)',0,0]]
-const HW=2.7,RHO=1206,UW=2.4,HO=25,KV=.4,DIF=.02,RAD=Math.PI/180
+const HW=2.7,RHO=1206,UW=2.4,HO=25,KV=.4,DIF=.02
 function sunAt(o){const d=23.45*Math.sin(2*Math.PI*(284+o.mon*30.4+15)/365)*RAD,f=o.lat*RAD,H=15*(o.hr-12)*RAD,sa=Math.sin(f)*Math.sin(d)+Math.cos(f)*Math.cos(d)*Math.cos(H),alt=Math.asin(sa);let az=Math.acos(Math.max(-1,Math.min(1,(Math.sin(d)-sa*Math.sin(f))/(Math.cos(alt)*Math.cos(f)))))/RAD;if(H>0)az=360-az
  if(alt<2*RAD)return{alt:0,az,dn:0,dh:0,gh:0};const k=SKY[o.sky],cl=1367*.7**((1/sa)**.678),dn=cl*k[1],dh=cl*.14*k[2];return{alt,az,dn,dh,gh:dn*sa+dh}}
 let TF=null,TFs=null
-function thermal(o,prev){const{W,H,ins,dx}=grid,s=grid.s,N=W*H,S=sunAt(o),K=Math.max(1,sim.k),A=(S.az-o.north)*RAD,sx=Math.sin(A),sy=-Math.cos(A),tan=Math.tan(S.alt)||1e-9,T=prev?Float64Array.from(prev):new Float64Array(N).fill(o.tout),b=new Float64Array(N),wc=new Float64Array(N),lit=[],patch=new Float32Array(N),ab=COLR[o.col][1],[,ur,ar]=ROOF[o.roof]
+function thermal(o,prev,src){const Q=src||sim,{W,H,ins,dx}=grid,s=src?src.s:grid.s,N=W*H,S=sunAt(o),K=Math.max(1,Q.k),A=(S.az-o.north)*RAD,sx=Math.sin(A),sy=-Math.cos(A),tan=Math.tan(S.alt)||1e-9,T=prev?Float64Array.from(prev):new Float64Array(N).fill(o.tout),b=new Float64Array(N),wc=new Float64Array(N),lit=[],patch=new Float32Array(N),ab=COLR[o.col][1],[,ur,ar]=ROOF[o.roof]
  const NB=[[-W,0,-1],[1,1,0],[W,0,1],[-1,-1,0]],reach=HW/tan/dx,seen=(x,y)=>{if(!S.dn)return 0;for(let t=1;t<Math.min(reach,300);t+=.7){const X=x+.5+sx*t|0,Y=y+.5+sy*t|0;if(X<1||Y<1||X>=W-1||Y>=H-1)break;if(s[Y*W+X]==1)return t<2?0:t/reach}return 1}
  // fração iluminada entre as alturas z0 e z1, com beiral no topo da parede
  const under=(ci,z0,z1)=>{const sh=o.eave*tan/Math.max(.05,ci),top=Math.min(z1,HW-sh);return Math.max(0,(top-z0)/(z1-z0))}
@@ -371,14 +408,19 @@ function thermal(o,prev){const{W,H,ins,dx}=grid,s=grid.s,N=W*H,S=sunAt(o),K=Math
    else if(!ins[m]&&ci>.02&&S.dn&&!o.shade){const x=m%W,y=(m-x)/W,P=S.dn*Math.cos(S.alt)*ci*seen(x,y)*under(ci,.9,2.1)*1.2*dx*.75;if(P<=0)return
     const t0=.9/tan/dx,t1=Math.max(t0+1,2.1/tan/dx),st=Math.max(2,Math.ceil(Math.min(60,t1-t0)));let last=n;const L=[];for(let e=0;e<st;e++){const t=t0+(t1-t0)*(e+.5)/st;let hit=last;for(let z=0;z<=t;z+=.7){const X=i+.5-sx*z|0,Y=j+.5-sy*z|0,c=Y*W+X;if(X<1||Y<1||X>=W-1||Y>=H-1||s[c]==1||!ins[c])break;hit=c}L.push(hit)}
     for(const c of L){b[c]+=P/st/(RHO*HW*dx*dx);patch[c]+=P/st/(dx*dx)}}})}
- const c=o.spd*KV/dx/K/sim.U0,d=DIF/dx/dx,n4=act.length,aL=new Float64Array(n4),aR=new Float64Array(n4),aT=new Float64Array(n4),aB=new Float64Array(n4),iP=new Float64Array(n4)
- for(let e=0;e<n4;e++){const n=act[e],w=(m,f)=>s[m]==1?0:Math.max(0,f)+d;aL[e]=w(n-1,sim.fu[n]*c);aR[e]=w(n+1,-sim.fu[n+1]*c);aT[e]=w(n-W,sim.fv[n]*c);aB[e]=w(n+W,-sim.fv[n+W]*c);iP[e]=1/(aL[e]+aR[e]+aT[e]+aB[e]+wc[n]+1e-9)}
+ const c=o.spd*KV/dx/K/Q.U0,d=DIF/dx/dx,n4=act.length,aL=new Float64Array(n4),aR=new Float64Array(n4),aT=new Float64Array(n4),aB=new Float64Array(n4),iP=new Float64Array(n4)
+ for(let e=0;e<n4;e++){const n=act[e],w=(m,f)=>s[m]==1?0:Math.max(0,f)+d;aL[e]=w(n-1,Q.fu[n]*c);aR[e]=w(n+1,-Q.fu[n+1]*c);aT[e]=w(n-W,Q.fv[n]*c);aB[e]=w(n+W,-Q.fv[n+W]*c);iP[e]=1/(aL[e]+aR[e]+aT[e]+aB[e]+wc[n]+1e-9)}
  for(let n=0;n<N;n++)if(!ins[n])T[n]=o.tout
  // Gauss-Seidel em quatro direções: segue o ar em qualquer sentido e não diverge
  const rev=Int32Array.from(act,(_,e)=>e);for(let e=0;e<n4;){let z=e;while(z<n4&&(act[z]/W|0)==(act[e]/W|0))z++;for(let q=e;q<z;q++)rev[q]=e+z-1-q;e=z}
- let it=0;for(;it<(o.max||1600);it++){let E=0;const f=e=>{const n=act[e],v=(aL[e]*T[n-1]+aR[e]*T[n+1]+aT[e]*T[n-W]+aB[e]*T[n+W]+b[n]+1e-9*T[n])*iP[e],q=v-T[n];T[n]=v;if(q>E)E=q;else if(-q>E)E=-q},m=it&3;if(m==0)for(let e=0;e<n4;e++)f(e);else if(m==1)for(let e=n4-1;e>=0;e--)f(e);else if(m==2)for(let e=0;e<n4;e++)f(rev[e]);else for(let e=n4-1;e>=0;e--)f(rev[e]);if(E<(o.tol||.0004))break}
- let bal=null;if(o.max){let g=0,x=0;for(let e=0;e<n4;e++){const n=act[e],q=T[n]-o.tout,z=(m,F)=>s[m]!=1&&!ins[m]?Math.max(0,F)+d:0;g+=b[n]-wc[n]*T[n];x+=q*(z(n-1,-sim.fu[n]*c)+z(n+1,sim.fu[n+1]*c)+z(n-W,-sim.fv[n]*c)+z(n+W,sim.fv[n+W]*c))}bal=[g,x]}
+ let it=0;for(;it<(o.max||o.cap||1600);it++){let E=0;const f=e=>{const n=act[e],v=(aL[e]*T[n-1]+aR[e]*T[n+1]+aT[e]*T[n-W]+aB[e]*T[n+W]+b[n]+1e-9*T[n])*iP[e],q=v-T[n];T[n]=v;if(q>E)E=q;else if(-q>E)E=-q},m=it&3;if(m==0)for(let e=0;e<n4;e++)f(e);else if(m==1)for(let e=n4-1;e>=0;e--)f(e);else if(m==2)for(let e=0;e<n4;e++)f(rev[e]);else for(let e=n4-1;e>=0;e--)f(rev[e]);if(E<(o.tol||.0004))break}
+ let bal=null;if(o.max){let g=0,x=0;for(let e=0;e<n4;e++){const n=act[e],q=T[n]-o.tout,z=(m,F)=>s[m]!=1&&!ins[m]?Math.max(0,F)+d:0;g+=b[n]-wc[n]*T[n];x+=q*(z(n-1,-Q.fu[n]*c)+z(n+1,Q.fu[n+1]*c)+z(n-W,-Q.fv[n]*c)+z(n+W,Q.fv[n+W]*c))}bal=[g,x]}
  let sum=0;for(const n of act)sum+=T[n];return{T,S,lit,patch,it,bal,mean:n4?sum/n4:o.tout,R:rooms.map(r=>{let t=0,q=0;for(const n of r.c)if(s[n]!=1){t+=T[n];q++}return q?t/q:o.tout})}}
+// conforto no dia: temperatura do ar menos o alívio da brisa na pele, em três horários. dev = distância de 25 °C
+const relief=v=>{const e=Math.min(1.5,v-.2);return e>0?6*e-1.6*e*e:0},HRS=[9,12,15.5]
+function dayScore(o,src){let S=0,D=0,A=0,q=0,T=null;for(const hr of HRS){const z=thermal({...o,hr,tout:st.auto?climT(hr):o.tout,cap:450},T,src);T=z.T;for(const m of rooms)for(const n of m.c)if(src.s[n]!=1){const e=T[n]-relief(src.r[n]*o.spd*.5);S+=e;D+=Math.abs(e-25);A+=T[n];q++}}q=q||1;return{sens:S/q,dev:D/q,air:A/q}}
+const pack=(d,s)=>({fu:d.fu,fv:d.fv,k:1,U0:1,s,r:d.r})
+let rs=0;function rescore(){clearTimeout(rs);rs=setTimeout(async()=>{const id=runId;if(busy)return;const L=[...tested.map(t=>()=>t.day=dayScore({...st,north:mod(st.wind-t.a)},t.src)),...(baseSrc?[()=>baseDay=dayScore(st,baseSrc)]:[]),...sugs.map(c=>()=>c.day=dayScore(st,c.src))];for(const f of L){f();await new Promise(r=>setTimeout(r));if(id!=runId||busy)return}if(tested.length)showTest();if(baseF&&sugs.length)showSug(true)},500)}
 const hh=x=>`${Math.floor(x)}h${x%1?'30':''}`,deg=x=>nf(x)+' °C'
 function heatNow(){if(!sim||!grid||!warm||sim.k<60||editing())return;TF=thermal(st,TF&&TF.T.length==grid.W*grid.H?TF.T:null);heatUi()}
 function heatUi(){const ok=TF&&warm&&sim&&sim.k>200&&TF.R.length==rooms.length;$('cool').disabled=!ok||!!busy;if(!ok){$('hot').textContent='O resultado aparece quando o vento se estabiliza.';rooms.forEach((_,i)=>{const e=$('rt'+i);if(e)e.textContent=''});return}
@@ -387,10 +429,13 @@ function heatUi(){const ok=TF&&warm&&sim&&sim.k>200&&TF.R.length==rooms.length;$
  rooms.forEach((_,i)=>{const e=$('rt'+i);if(e)e.textContent=deg(TF.R[i])})}
 $('cool').onclick=()=>{if(!TF)return;const b=thermal(st,TF.T),L=[['Pintar as paredes externas de cor clara',{col:0},st.col>0],['Aumentar o beiral em 0,6 m',{eave:st.eave+.6},1],['Proteger as aberturas do sol (brise, toldo ou persiana externa)',{shade:1},1],['Isolar o telhado (manta ou forro térmico)',{roof:3},st.roof<3],['Fazer todas juntas',{col:0,eave:st.eave+.6,shade:1,...(st.roof<3?{roof:3}:{})},1]].filter(x=>x[2]).map(([t,o])=>{const q=thermal({...st,...o},b.T);return{t,g:b.mean-q.mean,i:q.R.map((x,k)=>b.R[k]-x)}}).sort((a,z)=>z.g-a.g),mx=Math.max(.1,L[0].g)
  $('cools').innerHTML=`<p class="dim" style="margin:0">Às ${hh(st.hr)}, com este vento. Queda na temperatura média da casa:</p>`+L.map(x=>{const k=x.i.indexOf(Math.max(...x.i));return`<div class="rm"><span>${x.t}${x.g>.05&&x.i[k]>x.g*1.3?`<span class="dim"> (até −${nf(x.i[k])} °C em ${esc(rooms[k].name)})</span>`:''}</span><b>${x.g<.05?'sem efeito':'−'+nf(x.g)+' °C'}</b><div class="tr"><i style="width:${Math.max(1,x.g/mx*100)}%;background:var(--cool)"></i></div></div>`}).join('')}
-for(const[k,L]of[['lat',CITY.map(c=>[c[1],c[0]])],['mon',MONTH.map((m,i)=>[i,m])],['sky',SKY.map((m,i)=>[i,m[0]])],['col',COLR.map((m,i)=>[i,m[0]])],['roof',ROOF.map((m,i)=>[i,m[0]])]]){$(k).innerHTML=L.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');$(k).onchange=e=>{st[k]=+e.target.value;heatChanged()}}
-for(const k of['tout','hr','eave'])$(k).oninput=e=>{st[k]=+e.target.value;heatChanged()}
-let hr=0;function heatChanged(){$('cools').innerHTML='';save();heatLabels();cancelAnimationFrame(hr);hr=requestAnimationFrame(()=>{heatNow();ui()})}
-function heatLabels(){for(const k of['tout','hr','eave','lat','mon','sky','col','roof'])$(k).value=st[k];$('touto').textContent=st.tout+' °C';$('hro').textContent=hh(st.hr);$('eaveo').textContent=st.eave?nf(st.eave)+' m':'nenhum'}
+for(const[k,L]of[['city',CITY.map((c,i)=>[i,c.n])],['mon',MONTH.map((m,i)=>[i,m])],['env',ENVI.map((m,i)=>[i,m[0]])],['sky',SKY.map((m,i)=>[i,m[0]])],['col',COLR.map((m,i)=>[i,m[0]])],['roof',ROOF.map((m,i)=>[i,m[0]])]]){$(k).innerHTML=L.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');$(k).onchange=e=>{const a=rel();st[k]=+e.target.value;applyAuto();if(rel()!=a)windChanged();heatChanged()}}
+$('useclim').onclick=()=>{const a=rel();st.auto=true;applyAuto();if(rel()!=a)windChanged();heatChanged()}
+for(const k of['tout','hr','eave'])$(k).oninput=e=>{st[k]=+e.target.value;if(k=='tout')manual();applyAuto();heatChanged()}
+let hr=0;function heatChanged(){$('cools').innerHTML='';save();heatLabels();cancelAnimationFrame(hr);hr=requestAnimationFrame(()=>{heatNow();ui()});rescore()}
+function heatLabels(){for(const k of['tout','hr','eave','city','mon','env','sky','col','roof'])$(k).value=st[k];
+ {const c=clim();$('useclim').hidden=st.auto;$('clim').textContent=`Vento médio de ${MONTH[st.mon].toLowerCase()}: vem de ${dname(c.dir).toLowerCase()}, ${nf(c.spd)} m/s na altura da casa. `+(c.ste>=.8?'A direção é bem constante.':c.ste>=.5?'A direção varia um pouco.':'A direção muda muito: teste também outros lados.')+(st.auto?'':' Você ajustou os valores à mão.')}
+ $('touto').textContent=st.tout+' °C';$('hro').textContent=hh(st.hr);$('eaveo').textContent=st.eave?nf(st.eave)+' m':'nenhum'}
 // ================= Desenho =================
 const NP=1600,PT=new Float32Array(NP*2),life=new Float32Array(NP)
 function spawn(k){const{W,H}=grid;let x,y,t=0;do{if(k%2&&sim.inside.length){const n=sim.inside[Math.random()*sim.inside.length|0];x=n%W+Math.random();y=(n/W|0)+Math.random()}else{x=1+Math.random()*(W-2);y=1+Math.random()*(H-2)}}while(sim.s[(y|0)*W+(x|0)]&&t++<20);PT[2*k]=x;PT[2*k+1]=y;life[k]=25+Math.random()*80}
@@ -431,8 +476,8 @@ function ui(){for(const k of['wind','north','spd','thr','thk'])$(k).value=st[k];
  $('bar').style.background=`linear-gradient(90deg,${(st.view==2?ST:st.view?SR.map(s=>[1-s[0],...s.slice(1)]).reverse():SB).map(s=>`rgb(${s.slice(1)}) ${s[0]*100}%`)})`
  $('e0').textContent=st.view==2?st.tout+' °C (fora)':st.view?'Ar antigo':'Parado';$('e1').textContent=st.view==2?'Amarelo: sol batendo':st.view?'':'Brisa a partir do creme';$('e2').textContent=st.view==2?st.tout+8+' °C ou mais':st.view?'Ar novo':'1 m/s ou mais';stats();paint()}
 let tm;const later=f=>{clearTimeout(tm);tm=setTimeout(f,250)}
-for(const k of['wind','north'])$(k).oninput=e=>{st[k]=+e.target.value;ui();later(windChanged)}
-$('spd').oninput=e=>{st.spd=+e.target.value;$('cools').innerHTML='';heatNow();ui();showTest();showSug();save()}
+for(const k of['wind','north'])$(k).oninput=e=>{st[k]=+e.target.value;if(k=='wind')manual();ui();later(windChanged)}
+$('spd').oninput=e=>{st.spd=+e.target.value;manual();rescore();$('cools').innerHTML='';heatNow();ui();showTest();showSug();save()}
 $('wm').oninput=e=>{const v=parseFloat(e.target.value);if(v>=3&&v<=80){st.wm=v;later(build)}}
 for(const k of['thr','thk'])$(k).oninput=e=>{st[k]=+e.target.value;ui();later(build)}
 $('hollow').onclick=()=>{st.hollow=!st.hollow;build()};$('auto').onclick=()=>{autoDetect();build()}
@@ -448,7 +493,7 @@ $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  cv.addEventListener('touchstart',e=>{if(tool||near(pos(e.touches[0])))e.preventDefault()},{passive:false})
  cv.onpointerdown=e=>{const p=pos(e);mode=tool?2:near(p)?1:0;if(!mode)return;cv.setPointerCapture(e.pointerId);if(mode==2){const k=(grid.W-2*CR)/p[2],x=p[0]*k+CR,y=p[1]*k+CR;preview=[tool,x,y,x,y]}}
  cv.onpointermove=e=>{const p=pos(e);if(!mode){cv.style.cursor=tool?'crosshair':near(p)?'grab':'';return}
-  if(mode==1){const a=mod(Math.round(Math.atan2(p[0]-p[2]/2,p[3]/2-p[1])*12/Math.PI)*15),n=mod(a+st.north);if(n!=st.wind){st.wind=n;ui();later(windChanged)}}
+  if(mode==1){const a=mod(Math.round(Math.atan2(p[0]-p[2]/2,p[3]/2-p[1])*12/Math.PI)*15),n=mod(a+st.north);if(n!=st.wind){st.wind=n;manual();ui();later(windChanged)}}
   else{const k=(grid.W-2*CR)/p[2];let x=p[0]*k+CR,y=p[1]*k+CR;const dx=Math.abs(x-preview[1]),dy=Math.abs(y-preview[2]);if(preview[0]==3);else if(dy<dx*.2)y=preview[2];else if(dx<dy*.2)x=preview[1];preview[3]=x;preview[4]=y;paint()}}
  cv.onpointerup=()=>{if(mode==2&&preview){const[k,a,b,c,d]=preview,{cs,X0,Y0}=grid;preview=null;if(Math.hypot(a-c,b-d)>1.5){const q=[a*cs+X0,b*cs+Y0,c*cs+X0,d*cs+Y0];st.strokes.push(k==3?[3,Math.min(q[0],q[2]),Math.min(q[1],q[3]),Math.max(q[0],q[2]),Math.max(q[1],q[3])]:[k,...q]);build()}}mode=0};cv.onpointercancel=()=>{mode=0;preview=null}}
 // ================= Laço =================
@@ -458,8 +503,9 @@ function frame(){if(st.play&&sim&&!document.hidden&&!editing()){const t0=perform
   paint();if(tick++%15==0)stats();if(tick%75==0||(warm&&sim.k>200&&!TFs)){TFs=warm&&sim.k>200;heatNow()}}
  requestAnimationFrame(frame)}
 function open(first){let old;try{old=JSON.parse(localStorage.getItem(KEYS[mode]))}catch{}const was=st
- stopTest();clearSug();sim=null;grid=null;rooms=[];tool=0;st=FRESH();if(!old&&!first)for(const k of['wind','north','spd','tout','hr','mon','lat','sky','col','roof','eave'])st[k]=was[k]
+ stopTest();clearSug();sim=null;grid=null;rooms=[];tool=0;st=FRESH();if(!old&&!first)for(const k of['wind','north','spd','tout','hr','mon','city','env','auto','lat','sky','col','roof','eave'])st[k]=was[k]
  if(old)Object.assign(st,old,{view:0});else if(matchMedia('(prefers-reduced-motion:reduce)').matches)st.play=false
+ if(st.city==null)st.city=Math.max(0,CITY.findIndex(c=>c.lat==st.lat));applyAuto()
  if(mode=='des'&&!st.img)st.vw='edit';show();const id=mode
  if(st.img){const im=new Image();im.onload=()=>{if(id==mode){setPic(im,false);build()}};im.onerror=()=>{if(id!=mode)return;if(mode=='imp')loadDemo();else{st.vw='edit';show()}};im.src=st.img}
  else if(mode=='imp'){if(old){setPic(demoPic(),false);build()}else loadDemo()}}
