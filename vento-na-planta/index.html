@@ -62,15 +62,22 @@ input[type=range]{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:
 <div id="top" class="simv"><div>
 <canvas id="cv" role="img" aria-label="Planta vista de cima com o fluxo de ar"></canvas>
 <div id="bar"></div><div class="ends"><span id="e0"></span><span id="e1"></span><span id="e2"></span></div>
-<div class="row" style="margin-top:12px"><button id="play"></button><button id="v0">Brisa</button><button id="v1">Ar renovado</button></div>
+<div class="row" style="margin-top:12px"><button id="play"></button><button id="v0">Brisa</button><button id="v1">Ar renovado</button><button id="v2">Temperatura</button></div>
 <label class="s" for="wind">Vento vem de<output id="windo"></output><input type="range" id="wind" min="0" max="345" step="15"></label>
 <label class="s" for="north">Topo da planta aponta para<output id="northo"></output><input type="range" id="north" min="0" max="345" step="15"></label>
 <label class="s" for="spd">Velocidade do vento<output id="spdo"></output><input type="range" id="spd" min="0.5" max="8" step="0.5"></label>
+<h2 style="margin-top:24px">Sol e temperatura</h2>
+<label class="s" for="tout">Temperatura fora<output id="touto"></output><input type="range" id="tout" min="10" max="42" step="1"></label>
+<label class="s" for="hr">Hora do dia<output id="hro"></output><input type="range" id="hr" min="5" max="19" step="0.5"></label>
+<label class="s" for="eave">Beiral do telhado<output id="eaveo"></output><input type="range" id="eave" min="0" max="2" step="0.1"></label>
+<style>.sel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}.sel label{font-weight:500;display:grid;gap:4px}.sel select{width:100%;padding:0 8px;font-size:16px}</style>
+<div class="sel"><label for="lat">Cidade<select id="lat"></select></label><label for="mon">Mês<select id="mon"></select></label><label for="sky">Céu<select id="sky"></select></label><label for="col">Cor das paredes<select id="col"></select></label><label for="roof" style="grid-column:1/-1">Cobertura<select id="roof"></select></label></div>
 </div><div>
 <p id="verd" aria-live="polite"></p><p class="dim" id="why"></p>
 <div class="bars" id="rooms"></div>
+<div id="heat" style="margin-bottom:22px"><h2>Calor na casa</h2><p id="hot"></p><button id="cool">Testar soluções contra o calor</button><div class="bars" id="cools"></div></div>
 <h2>Qual é a melhor posição?</h2>
-<p class="dim">Mantém o vento e gira a casa em passos de 45°. Pode levar cerca de um minuto. Trate diferenças de até 5 pontos como empate.</p>
+<p class="dim">Mantém o vento e gira a casa em passos de 45°. Considera só a brisa, não o sol. Pode levar cerca de um minuto. Trate diferenças de até 5 pontos como empate.</p>
 <button id="test">Testar 8 posições</button>
 <div class="bars" id="pos"></div>
 <button id="orig" hidden></button>
@@ -101,6 +108,7 @@ input[type=range]{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:
 <div class="simv" style="margin-top:28px;max-width:68ch"><h2>Como ler o resultado</h2>
 <p class="dim">Brisa perceptível é ar a partir de 0,25 m/s. A posição é favorável quando pelo menos 65% da área interna passa disso, parcial entre 40% e 65%, e desfavorável abaixo. Esses cortes são um critério deste app, não uma norma.</p>
 <p class="dim">A simulação é um corte horizontal 2D: trata portas e janelas como vãos do piso ao teto e o vento não passa por cima do telhado. Por isso as velocidades tendem a sair maiores que as reais. Use para comparar posições e aberturas. Corredores estreitos são somados ao ambiente vizinho. Vizinhos, muros, árvores e calor não entram, a menos que você desenhe os obstáculos. Para decidir uma obra, confirme com um arquiteto.</p>
+<p class="dim">A temperatura soma o calor do sol nas paredes externas, na cobertura e o que entra direto pelas janelas, e desconta o que o vento leva embora. É uma estimativa com o sol parado naquela hora: tijolo e concreto atrasam o calor em algumas horas, e pessoas, fogão, aparelhos e ar-condicionado não entram. Considera paredes de tijolo rebocado, pé-direito de 2,7 m, janelas abertas sem cortina e hora solar, que pode diferir do relógio. Vizinhos e árvores não fazem sombra, a menos que estejam desenhados. Use para comparar cômodos, horários e soluções, não como previsão exata.</p>
 <p class="dim">A imagem fica só neste aparelho.</p></div>
 </main>
 <script>
@@ -109,7 +117,7 @@ input[type=range]{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:
 // Unidades: células e passos. O vento livre vale U0 células/passo, então a velocidade real é só uma escala.
 function makeSim(W,H,s0,ins,ang,plain,U0=1,init){
  const N=W*H,NU=.03*U0,DR=.01*U0,F=()=>new Float64Array(N),s=Uint8Array.from(s0),wx=-Math.sin(ang)*U0,wy=Math.cos(ang)*U0
- let u=F(),v=F(),a=F(),b=F(),p=F(),d=F(),q=F(),X=F(),Y=F(),C=F(),cnt=F(),acc=F(),k=0,t=0
+ let u=F(),v=F(),a=F(),b=F(),p=F(),d=F(),q=F(),X=F(),Y=F(),C=F(),cnt=F(),acc=F(),fu=F(),fv=F(),k=0,t=0
  const inside=[];for(let n=0;n<N;n++)if(ins[n]&&!s[n])inside.push(n)
  const e=U0*.05,side=(i,j)=>i==0?wx:i==W-1?-wx:j==0?wy:-wy
  for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(!i||!j||i==W-1||j==H-1)s[j*W+i]=side(i,j)>e?3:2
@@ -129,9 +137,9 @@ function makeSim(W,H,s0,ins,ang,plain,U0=1,init){
   const face=(w,n,o)=>{if(w===0)return 0;const c=w>0?n-o:n,f=w>0?n:n-o,g=w>0?n-2*o:n+o,x=C[f]-C[c],y=g>=0&&g<N?C[c]-C[g]:0;return w*(C[c]+.5*(1-Math.abs(w)*h)*(x*y>0?2*x*y/(x+y):0))}
   for(let r=0;r<S;r++){for(let j=1;j<H;j++)for(let n=j*W+1,z=j*W+W;n<z;n++){a[n]=face(u[n],n,1);b[n]=face(v[n],n,W)}
    for(let j=1;j<H-1;j++)for(let n=j*W+1,z=j*W+W-1;n<z;n++)if(!s[n])C[n]-=h*(a[n+1]-a[n]+b[n+W]-b[n]-C[n]*(u[n+1]-u[n]+v[n+W]-v[n]))}}
- const o={W,H,s,U0,acc,inside,get u(){return u},get v(){return v},p,C,get k(){return k},get t(){return t},at,
+ const o={W,H,s,U0,acc,fu,fv,inside,get u(){return u},get v(){return v},p,C,get k(){return k},get t(){return t},at,
   fresh(){C.fill(0);for(const n of inside)C[n]=1;for(let j=1;j<H-1;j++)for(let n=j*W+1;n<j*W+W-1;n++)if(s[n]==1&&(ins[n-1]||ins[n+1]||ins[n-W]||ins[n+W]))C[n]=0},
-  mean(){acc.fill(0);k=0},
+  mean(){acc.fill(0);fu.fill(0);fv.fill(0);k=0},
   step(){t++
    a.set(u);b.set(v)
    for(let j=1;j<H-1;j++)for(let n=j*W+1,z=j*W+W-1;n<z;n++)if(!s[n]){const g=ins[n]?1-DR:1
@@ -145,9 +153,10 @@ function makeSim(W,H,s0,ins,ang,plain,U0=1,init){
     if(A!=1&&L!=1&&A!=3&&L!=3&&!(A&&L))u[n]-=p[n]-p[n-1]
     if(A!=1&&T!=1&&A!=3&&T!=3&&!(A&&T))v[n]-=p[n]-p[n-W]}
    if(!plain)tracer()
+   if(!plain)for(let n=0;n<N;n++){fu[n]+=u[n];fv[n]+=v[n]} // logo após a projeção: campo sem divergência
    a.set(u);b.set(v);adv(u,a,true);adv(v,b,false);let z=u;u=a;a=z;z=v;v=b;b=z
    for(const n of inside)acc[n]+=Math.hypot((u[n]+u[n+1])/2,(v[n]+v[n+W])/2);k++
-   if(k>2500){for(const n of inside)acc[n]/=2;k/=2}}}
+   if(k>2500){for(let n=0;n<N;n++){acc[n]/=2;fu[n]/=2;fv[n]/=2}k/=2}}}
  o.fresh();return o}
 const WARM=800,AVG=320
 const work=`${makeSim}
@@ -159,7 +168,7 @@ const KEYS={imp:'vento-planta-1',des:'vento-desenho-sim'},DOC='vento-desenho-1',
 const DIR=['Norte','Norte-nordeste','Nordeste','Leste-nordeste','Leste','Leste-sudeste','Sudeste','Sul-sudeste','Sul','Sul-sudoeste','Sudoeste','Oeste-sudoeste','Oeste','Oeste-noroeste','Noroeste','Norte-noroeste']
 const mod=a=>(a%360+360)%360,dname=a=>a%45?`${DIR[Math.round(mod(a)/22.5)%16]} (${mod(a)}°)`:DIR[mod(a)/22.5]
 const DEMO=[[2.5,5.75,'Sala'],[2.5,1.75,'Cozinha'],[6,1.75,'Banheiro'],[9.5,1.75,'Suíte'],[6.75,6.3,'Quarto 1'],[10.3,6.3,'Quarto 2'],[8,4,'Corredor']]
-const FRESH=()=>({img:null,wind:90,north:0,spd:3,wm:12,thr:55,thk:4,hollow:false,strokes:[],names:[],seals:null,vw:'edit',view:0,play:true})
+const FRESH=()=>({img:null,wind:90,north:0,spd:3,wm:12,thr:55,thk:4,hollow:false,strokes:[],names:[],seals:null,vw:'edit',view:0,play:true,tout:30,hr:15,mon:new Date().getMonth(),lat:-3.7,sky:0,col:1,roof:0,eave:.5})
 let mode='imp',st=FRESH();const editing=()=>mode=='des'&&st.vw=='edit'
 let pic,raw,grid,sim,rooms=[],lab,tested=[],tool=0,busy=0,runId=0,workers=[]
 const save=()=>{try{localStorage.setItem(KEYS[mode],JSON.stringify(st));localStorage.setItem('vento-modo',mode)}catch{}}
@@ -246,7 +255,7 @@ function build(){const{w,h}=raw,{m,B,ok}=detect();if(!ok){sim=null;$('msg').text
  if(st.seals){const lost=st.names.filter(([x,y])=>!ins[((y-Y0)/cs|0)*W+((x-X0)/cs|0)]&&!st.strokes.some(q=>q[0]==3&&x>=q[1]&&x<=q[3]&&y>=q[2]&&y<=q[4])).map(q=>q[2]);if(lost.length)$('msg2').textContent=`Ficou fora da conta: ${lost.join(', ')}. Veja se falta fechar alguma parede.`;else if(!st.seals.length)$('msg2').textContent='A casa não tem porta nem janela aberta, então o ar não entra.'}
  stopTest();clearSug();applied=null;$('orig').hidden=true;tested=[];$('pos').innerHTML='';startSim();save()}
 const rel=()=>mod(st.wind-st.north)
-function startSim(){if(!grid)return;sim=makeSim(grid.W,grid.H,grid.s,grid.ins,rel()*Math.PI/180);seed();warm=false
+function startSim(){if(!grid)return;sim=makeSim(grid.W,grid.H,grid.s,grid.ins,rel()*Math.PI/180);seed();warm=false;TF=null;TFs=null;$('cools').innerHTML='';heatUi()
  const cv=$('cv');cv.style.aspectRatio=(grid.W-2*CR)+'/'+(grid.H-2*CR);mkBuf();list();ui()}
 let warm=false,buf,bx,img,px
 function mkBuf(){buf=document.createElement('canvas');buf.width=grid.W*2;buf.height=grid.H*2;bx=buf.getContext('2d',{willReadFrequently:true});img=bx.createImageData(buf.width,buf.height);px=new Uint32Array(img.data.buffer)}
@@ -254,7 +263,7 @@ function mkBuf(){buf=document.createElement('canvas');buf.width=grid.W*2;buf.hei
 const field=()=>{const r=new Float32Array(grid.W*grid.H),k=Math.max(1,sim.k)*sim.U0;for(const n of sim.inside)r[n]=sim.acc[n]/k;return r}
 function rate(f,s=grid.s){let ok=0,all=0;const R=rooms.map(r=>{let a=0,m=0,q=0;for(const n of r.c){if(s[n]==1)continue;q++;const v=f[n]*st.spd;m+=v;a+=v>=THRESH}ok+=a;all+=q;q=q||1;return{p:a/q*100,v:m/q}});return{R,p:all?ok/all*100:0}}
 const word=p=>p>=65?'favorável':p>=40?'parcialmente favorável':'desfavorável',col=p=>p>=65?'var(--cool)':p>=40?'#d99a2b':'var(--hot)'
-function list(){$('rooms').innerHTML=rooms.map((r,i)=>`<div class="rm"><label class="nm"><span class="dim">${i+1}</span><input type="text" id="rn${i}" maxlength="24" aria-label="Nome do ambiente ${i+1}"></label><b id="rv${i}"></b><div class="tr"><i id="rb${i}"></i></div></div>`).join('')
+function list(){$('rooms').innerHTML=rooms.map((r,i)=>`<div class="rm"><label class="nm"><span class="dim">${i+1}</span><input type="text" id="rn${i}" maxlength="24" aria-label="Nome do ambiente ${i+1}"></label><span style="display:flex;gap:12px"><b id="rt${i}" style="color:var(--hot)"></b><b id="rv${i}"></b></span><div class="tr"><i id="rb${i}"></i></div></div>`).join('')
  rooms.forEach((r,i)=>{const e=$('rn'+i);e.value=r.name;e.onchange=()=>{r.name=e.value.trim()||'Ambiente '+(i+1);e.value=r.name;const x=(r.x+.5)*grid.cs+grid.X0,y=(r.y+.5)*grid.cs+grid.Y0,set=new Set(r.c);st.names=st.names.filter(([a,b])=>!set.has(((b-grid.Y0)/grid.cs|0)*grid.W+((a-grid.X0)/grid.cs|0)));st.names.push([x,y,r.name]);save();paint();if(baseF){stopTest();clearSug()}}})}
 function stats(){if(!sim||!rooms.length){$('verd').textContent='Sem ambientes detectados';$('why').textContent='Verifique se as paredes externas estão completas.';return}
  const e=rate(field()),done=warm&&sim.k>200,wait=st.play?'Calculando o fluxo…':'Simulação pausada';$('verd').textContent=done?`Posição ${word(e.p)}`:wait
@@ -342,48 +351,92 @@ const windChanged=()=>{st.play=true;if(busy||baseF){stopTest();const had=!!baseF
 function showTest(){if(!tested.length)return;const L=tested.map(t=>({a:t.a,p:rate(t.f).p,top:mod(st.wind-t.a)})).sort((x,y)=>y.p-x.p||x.top-y.top)
  $('pos').innerHTML=L.map((t,i)=>`<button class="po${i==0&&!busy?' best':''}" data-top="${t.top}"><span>Topo para ${dname(t.top)}${t.top==st.north?' (atual)':''}${i==0&&!busy?', melhor':''}</span><b>${Math.round(t.p)}%</b><span class="tr"><i style="width:${Math.max(2,t.p)}%;background:${col(t.p)}"></i></span></button>`).join('')
  $('pos').querySelectorAll('button').forEach(b=>b.onclick=()=>{st.north=+b.dataset.top;windChanged();$('cv').scrollIntoView({block:'center'})})}
+// ================= Sol e temperatura =================
+// Regime permanente sobre o campo médio de vento: advecção + difusão + ganho por paredes, cobertura e sol direto nas janelas.
+const CITY=[['Fortaleza',-3.7],['Belém',-1.5],['Manaus',-3.1],['São Luís',-2.5],['Teresina',-5.1],['Natal',-5.8],['João Pessoa',-7.1],['Recife',-8.1],['Maceió',-9.7],['Aracaju',-10.9],['Salvador',-13],['Palmas',-10.2],['Porto Velho',-8.8],['Rio Branco',-10],['Boa Vista',2.8],['Macapá',0],['Cuiabá',-15.6],['Brasília',-15.8],['Goiânia',-16.7],['Campo Grande',-20.5],['Belo Horizonte',-19.9],['Vitória',-20.3],['Rio de Janeiro',-22.9],['São Paulo',-23.6],['Curitiba',-25.4],['Florianópolis',-27.6],['Porto Alegre',-30]]
+const MONTH=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'],SKY=[['Limpo',1,1],['Parcialmente nublado',.5,1.6],['Nublado',.05,1.5]],COLR=[['Claras',.3],['Médias',.5],['Escuras',.75]],ROOF=[['Telhado com forro',2,.7],['Telhado sem forro',4.5,.7],['Laje exposta',3.7,.65],['Telhado com isolamento térmico',.6,.7],['Outro andar em cima (sem sol)',0,0]]
+const HW=2.7,RHO=1206,UW=2.4,HO=25,KV=.4,DIF=.02,RAD=Math.PI/180
+function sunAt(o){const d=23.45*Math.sin(2*Math.PI*(284+o.mon*30.4+15)/365)*RAD,f=o.lat*RAD,H=15*(o.hr-12)*RAD,sa=Math.sin(f)*Math.sin(d)+Math.cos(f)*Math.cos(d)*Math.cos(H),alt=Math.asin(sa);let az=Math.acos(Math.max(-1,Math.min(1,(Math.sin(d)-sa*Math.sin(f))/(Math.cos(alt)*Math.cos(f)))))/RAD;if(H>0)az=360-az
+ if(alt<2*RAD)return{alt:0,az,dn:0,dh:0,gh:0};const k=SKY[o.sky],cl=1367*.7**((1/sa)**.678),dn=cl*k[1],dh=cl*.14*k[2];return{alt,az,dn,dh,gh:dn*sa+dh}}
+let TF=null,TFs=null
+function thermal(o,prev){const{W,H,ins,dx}=grid,s=grid.s,N=W*H,S=sunAt(o),K=Math.max(1,sim.k),A=(S.az-o.north)*RAD,sx=Math.sin(A),sy=-Math.cos(A),tan=Math.tan(S.alt)||1e-9,T=prev?Float64Array.from(prev):new Float64Array(N).fill(o.tout),b=new Float64Array(N),wc=new Float64Array(N),lit=[],patch=new Float32Array(N),ab=COLR[o.col][1],[,ur,ar]=ROOF[o.roof]
+ const NB=[[-W,0,-1],[1,1,0],[W,0,1],[-1,-1,0]],reach=HW/tan/dx,seen=(x,y)=>{if(!S.dn)return 0;for(let t=1;t<Math.min(reach,300);t+=.7){const X=x+.5+sx*t|0,Y=y+.5+sy*t|0;if(X<1||Y<1||X>=W-1||Y>=H-1)break;if(s[Y*W+X]==1)return t<2?0:t/reach}return 1}
+ // fração iluminada entre as alturas z0 e z1, com beiral no topo da parede
+ const under=(ci,z0,z1)=>{const sh=o.eave*tan/Math.max(.05,ci),top=Math.min(z1,HW-sh);return Math.max(0,(top-z0)/(z1-z0))}
+ const roofG=ur/(RHO*HW),roofS=roofG*(o.tout+ar*S.gh/HO),act=[],mxw=Math.ceil(.6/dx)
+ for(let j=2;j<H-2;j++)for(let i=2;i<W-2;i++){const n=j*W+i;if(!ins[n]||s[n]==1)continue;act.push(n);if(ur){wc[n]+=roofG;b[n]+=roofS}
+  NB.forEach(([o1,ax,ay],k)=>{const ci=ax*sx+ay*sy,m=n+o1 // ci: quanto a face encara o sol na horizontal
+   if(s[m]==1){let q=m,c=0;while(s[q]==1&&c++<mxw){q+=o1;if(q<W||q>=N-W)return}if(s[q]==1||ins[q])return
+    const x=q%W,y=(q-x)/W,dir=S.dn*Math.cos(S.alt)*Math.max(0,ci)*(ci>0?seen(x,y)*under(ci,0,HW):0),I=dir+.5*S.dh+.1*S.gh,g=UW/(RHO*dx);wc[n]+=g;b[n]+=g*(o.tout+ab*I/HO);if(dir>40)lit.push([q-o1,k,dir])}
+   else if(!ins[m]&&ci>.02&&S.dn&&!o.shade){const x=m%W,y=(m-x)/W,P=S.dn*Math.cos(S.alt)*ci*seen(x,y)*under(ci,.9,2.1)*1.2*dx*.75;if(P<=0)return
+    const t0=.9/tan/dx,t1=Math.max(t0+1,2.1/tan/dx),st=Math.max(2,Math.ceil(Math.min(60,t1-t0)));let last=n;const L=[];for(let e=0;e<st;e++){const t=t0+(t1-t0)*(e+.5)/st;let hit=last;for(let z=0;z<=t;z+=.7){const X=i+.5-sx*z|0,Y=j+.5-sy*z|0,c=Y*W+X;if(X<1||Y<1||X>=W-1||Y>=H-1||s[c]==1||!ins[c])break;hit=c}L.push(hit)}
+    for(const c of L){b[c]+=P/st/(RHO*HW*dx*dx);patch[c]+=P/st/(dx*dx)}}})}
+ const c=o.spd*KV/dx/K/sim.U0,d=DIF/dx/dx,n4=act.length,aL=new Float64Array(n4),aR=new Float64Array(n4),aT=new Float64Array(n4),aB=new Float64Array(n4),iP=new Float64Array(n4)
+ for(let e=0;e<n4;e++){const n=act[e],w=(m,f)=>s[m]==1?0:Math.max(0,f)+d;aL[e]=w(n-1,sim.fu[n]*c);aR[e]=w(n+1,-sim.fu[n+1]*c);aT[e]=w(n-W,sim.fv[n]*c);aB[e]=w(n+W,-sim.fv[n+W]*c);iP[e]=1/(aL[e]+aR[e]+aT[e]+aB[e]+wc[n]+1e-9)}
+ for(let n=0;n<N;n++)if(!ins[n])T[n]=o.tout
+ // Gauss-Seidel em quatro direções: segue o ar em qualquer sentido e não diverge
+ const rev=Int32Array.from(act,(_,e)=>e);for(let e=0;e<n4;){let z=e;while(z<n4&&(act[z]/W|0)==(act[e]/W|0))z++;for(let q=e;q<z;q++)rev[q]=e+z-1-q;e=z}
+ let it=0;for(;it<(o.max||1600);it++){let E=0;const f=e=>{const n=act[e],v=(aL[e]*T[n-1]+aR[e]*T[n+1]+aT[e]*T[n-W]+aB[e]*T[n+W]+b[n]+1e-9*T[n])*iP[e],q=v-T[n];T[n]=v;if(q>E)E=q;else if(-q>E)E=-q},m=it&3;if(m==0)for(let e=0;e<n4;e++)f(e);else if(m==1)for(let e=n4-1;e>=0;e--)f(e);else if(m==2)for(let e=0;e<n4;e++)f(rev[e]);else for(let e=n4-1;e>=0;e--)f(rev[e]);if(E<(o.tol||.0004))break}
+ let bal=null;if(o.max){let g=0,x=0;for(let e=0;e<n4;e++){const n=act[e],q=T[n]-o.tout,z=(m,F)=>s[m]!=1&&!ins[m]?Math.max(0,F)+d:0;g+=b[n]-wc[n]*T[n];x+=q*(z(n-1,-sim.fu[n]*c)+z(n+1,sim.fu[n+1]*c)+z(n-W,-sim.fv[n]*c)+z(n+W,sim.fv[n+W]*c))}bal=[g,x]}
+ let sum=0;for(const n of act)sum+=T[n];return{T,S,lit,patch,it,bal,mean:n4?sum/n4:o.tout,R:rooms.map(r=>{let t=0,q=0;for(const n of r.c)if(s[n]!=1){t+=T[n];q++}return q?t/q:o.tout})}}
+const hh=x=>`${Math.floor(x)}h${x%1?'30':''}`,deg=x=>nf(x)+' °C'
+function heatNow(){if(!sim||!grid||!warm||sim.k<60||editing())return;TF=thermal(st,TF&&TF.T.length==grid.W*grid.H?TF.T:null);heatUi()}
+function heatUi(){const ok=TF&&warm&&sim&&sim.k>200&&TF.R.length==rooms.length;$('cool').disabled=!ok||!!busy;if(!ok){$('hot').textContent='O resultado aparece quando o vento se estabiliza.';rooms.forEach((_,i)=>{const e=$('rt'+i);if(e)e.textContent=''});return}
+ const R=TF.R.map((t,i)=>[t,i]).sort((a,b)=>b[0]-a[0]),up=TF.mean-st.tout,F=['de cima','da direita','de baixo','da esquerda'],W4=[0,0,0,0];for(const[,k,q]of TF.lit)W4[k]+=q;const best=W4.indexOf(Math.max(...W4)),area=TF.patch.some(x=>x>0)
+ $('hot').textContent=`Média dentro: ${deg(TF.mean)}, ${up<.15?'igual a fora':nf(up)+' °C acima de fora'}. `+(up>=.15&&R.length?`Mais quente: ${rooms[R[0][1]].name}, com ${deg(R[0][0])}. `:'')+(TF.S.gh<5?'Nessa hora não há sol.':(W4[best]>0?`O sol bate mais na ${side(best)}${area?' e entra por janelas ou portas':''}.`:area?'O sol entra por janelas ou portas.':'O sol está alto ou coberto e quase não bate nas paredes.'))
+ rooms.forEach((_,i)=>{const e=$('rt'+i);if(e)e.textContent=deg(TF.R[i])})}
+$('cool').onclick=()=>{if(!TF)return;const b=thermal(st,TF.T),L=[['Pintar as paredes externas de cor clara',{col:0},st.col>0],['Aumentar o beiral em 0,6 m',{eave:st.eave+.6},1],['Proteger as aberturas do sol (brise, toldo ou persiana externa)',{shade:1},1],['Isolar o telhado (manta ou forro térmico)',{roof:3},st.roof<3],['Fazer todas juntas',{col:0,eave:st.eave+.6,shade:1,...(st.roof<3?{roof:3}:{})},1]].filter(x=>x[2]).map(([t,o])=>{const q=thermal({...st,...o},b.T);return{t,g:b.mean-q.mean,i:q.R.map((x,k)=>b.R[k]-x)}}).sort((a,z)=>z.g-a.g),mx=Math.max(.1,L[0].g)
+ $('cools').innerHTML=`<p class="dim" style="margin:0">Às ${hh(st.hr)}, com este vento. Queda na temperatura média da casa:</p>`+L.map(x=>{const k=x.i.indexOf(Math.max(...x.i));return`<div class="rm"><span>${x.t}${x.g>.05&&x.i[k]>x.g*1.3?`<span class="dim"> (até −${nf(x.i[k])} °C em ${esc(rooms[k].name)})</span>`:''}</span><b>${x.g<.05?'sem efeito':'−'+nf(x.g)+' °C'}</b><div class="tr"><i style="width:${Math.max(1,x.g/mx*100)}%;background:var(--cool)"></i></div></div>`}).join('')}
+for(const[k,L]of[['lat',CITY.map(c=>[c[1],c[0]])],['mon',MONTH.map((m,i)=>[i,m])],['sky',SKY.map((m,i)=>[i,m[0]])],['col',COLR.map((m,i)=>[i,m[0]])],['roof',ROOF.map((m,i)=>[i,m[0]])]]){$(k).innerHTML=L.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');$(k).onchange=e=>{st[k]=+e.target.value;heatChanged()}}
+for(const k of['tout','hr','eave'])$(k).oninput=e=>{st[k]=+e.target.value;heatChanged()}
+let hr=0;function heatChanged(){$('cools').innerHTML='';save();heatLabels();cancelAnimationFrame(hr);hr=requestAnimationFrame(()=>{heatNow();ui()})}
+function heatLabels(){for(const k of['tout','hr','eave','lat','mon','sky','col','roof'])$(k).value=st[k];$('touto').textContent=st.tout+' °C';$('hro').textContent=hh(st.hr);$('eaveo').textContent=st.eave?nf(st.eave)+' m':'nenhum'}
 // ================= Desenho =================
 const NP=1600,PT=new Float32Array(NP*2),life=new Float32Array(NP)
 function spawn(k){const{W,H}=grid;let x,y,t=0;do{if(k%2&&sim.inside.length){const n=sim.inside[Math.random()*sim.inside.length|0];x=n%W+Math.random();y=(n/W|0)+Math.random()}else{x=1+Math.random()*(W-2);y=1+Math.random()*(H-2)}}while(sim.s[(y|0)*W+(x|0)]&&t++<20);PT[2*k]=x;PT[2*k+1]=y;life[k]=25+Math.random()*80}
 const seed=()=>{for(let k=0;k<NP;k++)spawn(k)}
 const ramp=S=>{const L=new Uint32Array(256);for(let i=0;i<256;i++){const x=i/255;let k=0;while(k<S.length-2&&x>S[k+1][0])k++;const a=S[k],b=S[k+1],f=(x-a[0])/(b[0]-a[0]),c=m=>Math.round(a[m]+(b[m]-a[m])*f);L[i]=255<<24|c(3)<<16|c(2)<<8|c(1)}return L}
-const SB=[[0,226,92,44],[.14,244,160,92],[.25,250,238,206],[.5,142,205,236],[1,30,104,214]],SR=[[0,40,116,214],[.4,150,208,236],[.7,250,232,190],[1,226,104,56]],LB=ramp(SB),LR=ramp(SR),OUT=255<<24|238<<16|241<<8|243
+const SB=[[0,226,92,44],[.14,244,160,92],[.25,250,238,206],[.5,142,205,236],[1,30,104,214]],SR=[[0,40,116,214],[.4,150,208,236],[.7,250,232,190],[1,226,104,56]],ST=[[0,40,116,214],[.2,140,205,232],[.4,250,240,205],[.65,246,160,70],[.85,222,60,40],[1,150,16,40]],LB=ramp(SB),LR=ramp(SR),LT=ramp(ST),OUT=255<<24|238<<16|241<<8|243
 let hand,preview
 function paint(){const cv=$('cv'),w=cv.clientWidth;if(!w||!grid||!sim)return;const{W,H,cs,X0,Y0}=grid,dp=Math.min(2,devicePixelRatio||1),VW=W-2*CR,VH=H-2*CR,cw=Math.round(w*dp),ch=Math.round(w*VH/VW*dp);if(cv.width!=cw||cv.height!=ch){cv.width=cw;cv.height=ch}
- const g=cv.getContext('2d'),{ins}=grid,s=sim.s,rn=st.view,f=rn?sim.C:sim.acc,sc=rn?255:255*st.spd/(Math.max(1,sim.k)*sim.U0),L=rn?LR:LB
+ const g=cv.getContext('2d'),{ins}=grid,s=sim.s,rn=st.view,heat=rn==2&&TF&&TF.T.length==W*H,f=heat?TF.T:rn==1?sim.C:sim.acc,lo=heat?st.tout:0,sc=heat?255/8:rn==1?255:rn==2?0:255*st.spd/(Math.max(1,sim.k)*sim.U0),L=rn==2?LT:rn?LR:LB
  // amostra bilinear ignorando paredes, para a cor não vazar
  for(let y=0,o=0;y<H*2;y++){const yy=Math.max(0,Math.min(H-1.01,y/2-.25)),j=yy|0,b=yy-j;for(let x=0;x<W*2;x++,o++){const c=(y>>1)*W+(x>>1);if(!ins[c]||s[c]){px[o]=OUT;continue}
   const xx=Math.max(0,Math.min(W-1.01,x/2-.25)),i=xx|0,a=xx-i,n=j*W+i;let v=0,q=0;for(const[m,e]of[[n,(1-a)*(1-b)],[n+1,a*(1-b)],[n+W,(1-a)*b],[n+W+1,a*b]])if(ins[m]&&!s[m]){v+=f[m]*e;q+=e}
-  v=v/q*sc|0;px[o]=L[v<0?0:v>255?255:v]}}
+  v=(v/q-lo)*sc|0;px[o]=L[v<0?0:v>255?255:v]}}
  bx.putImageData(img,0,0);g.setTransform(1,0,0,1,0,0);g.drawImage(buf,2*CR,2*CR,2*VW,2*VH,0,0,cw,ch);const k=cw/VW
  g.setTransform(k,0,0,k,-CR*k,-CR*k);g.globalCompositeOperation='multiply';g.globalAlpha=.3;g.drawImage(pic,-X0/cs,-Y0/cs,raw.w/cs,raw.h/cs);g.globalAlpha=1;g.globalCompositeOperation='source-over'
  g.fillStyle='#1d1513';for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(s[j*W+i]==1){let e=i;while(e<W&&s[j*W+e]==1)e++;g.fillRect(i-.03,j-.03,e-i+.06,1.06);i=e}
+ if(heat){for(const[n,k,q]of TF.lit){const x=n%W,y=(n-x)/W;g.fillStyle=`rgba(255,196,0,${Math.min(1,.35+q/700)})`;k==0?g.fillRect(x,y-.7,1.05,1.3):k==2?g.fillRect(x,y+.4,1.05,1.3):k==1?g.fillRect(x+.4,y,1.3,1.05):g.fillRect(x-.7,y,1.3,1.05)}
+  for(let n=0;n<W*H;n++)if(TF.patch[n]>15&&((n%W)+(n/W|0))%2==0){g.fillStyle='rgba(255,236,120,.95)';g.fillRect(n%W+.15,(n/W|0)+.15,.7,.7)}}
  g.strokeStyle='rgba(29,21,19,.6)';g.lineWidth=.38;g.beginPath();const u=sim.u,v=sim.v
  for(let m=0;m<NP;m++){const x=PT[2*m],y=PT[2*m+1],a=sim.at(u,x,y-.5),b=sim.at(v,x-.5,y);if(a*a+b*b<1.2e-3)continue;const z=sim.s[((y-b*2.8)|0)*W+((x-a*2.8)|0)]==1?.8:2.8;g.moveTo(x,y);g.lineTo(x-a*z,y-b*z)}g.stroke()
  if(applied)for(const[v,x0,y0,x1,y1]of applied.ops){g.strokeStyle=g.fillStyle=v?'#0f7a4d':'#1e68d6';if(v)g.fillRect(x0,y0,x1-x0+1,y1-y0+1);else{g.lineWidth=.8;g.strokeRect(x0-.6,y0-.6,x1-x0+2.2,y1-y0+2.2)}}
  if(preview&&preview[0]==3){g.fillStyle='rgba(30,104,214,.3)';g.fillRect(preview[1],preview[2],preview[3]-preview[1],preview[4]-preview[2])}else if(preview){g.strokeStyle=preview[0]==1?'#1d1513':'#1e68d6';g.globalAlpha=.7;g.lineWidth=preview[0]==1?1.8:4;g.beginPath();g.moveTo(preview[1],preview[2]);g.lineTo(preview[3],preview[4]);g.stroke();g.globalAlpha=1}
  // rótulos e vento
  g.setTransform(dp,0,0,dp,0,0);const z=w/VW;g.font='600 13px Barlow,sans-serif';g.textAlign='center';g.textBaseline='middle'
- rooms.forEach((r,i)=>{let t=r.name,m=g.measureText(t).width+8;if(m>r.w*z){t=String(i+1);m=20}const X=(r.x+.5-CR)*z,Y=(r.y+.5-CR)*z;g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.roundRect(X-m/2,Y-9,m,18,4);g.fill();g.fillStyle='#1d1513';g.fillText(t,X,Y+.5)})
+ rooms.forEach((r,i)=>{const d=heat&&TF.R[i]!=null?nf(TF.R[i])+'°':'';let t=d?r.name+' '+d:r.name,m=g.measureText(t).width+8;if(m>r.w*z){t=d||String(i+1);m=g.measureText(t).width+10}const X=(r.x+.5-CR)*z,Y=(r.y+.5-CR)*z;g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.roundRect(X-m/2,Y-9,m,18,4);g.fill();g.fillStyle='#1d1513';g.fillText(t,X,Y+.5)})
  const a=rel()*Math.PI/180,dx=Math.sin(a),dy=-Math.cos(a),h=w*VH/VW,R=Math.min((w/2-30)/Math.max(.001,Math.abs(dx)),(h/2-30)/Math.max(.001,Math.abs(dy)));hand=[w/2+dx*R,h/2+dy*R]
  g.save();g.translate(...hand);g.fillStyle='#1d1513';g.beginPath();g.arc(0,0,23,0,7);g.fill();g.rotate(a+Math.PI);g.strokeStyle='#fff';g.lineWidth=3;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(0,11);g.lineTo(0,-11);g.moveTo(-7,-4);g.lineTo(0,-11);g.lineTo(7,-4);g.stroke();g.restore()
+ if(heat&&TF.S.dn>5){const q=(TF.S.az-st.north)*Math.PI/180,x=Math.sin(q),y=-Math.cos(q);let R2=Math.min((w/2-24)/Math.max(.001,Math.abs(x)),(h/2-24)/Math.max(.001,Math.abs(y))),X=w/2+x*R2,Y=h/2+y*R2;if(Math.hypot(X-hand[0],Y-hand[1])<50){const s2=Math.abs(x)>Math.abs(y)?[0,Y>hand[1]||Y<40?52:-52]:[X>hand[0]||X<40?52:-52,0];X+=s2[0];Y+=s2[1]}
+  g.save();g.translate(X,Y);g.strokeStyle='#8a5a00';g.fillStyle='#ffc400';g.lineWidth=2.5;for(let e=0;e<8;e++){g.rotate(Math.PI/4);g.beginPath();g.moveTo(0,13);g.lineTo(0,19);g.stroke()}g.beginPath();g.arc(0,0,10,0,7);g.fill();g.lineWidth=1.5;g.stroke();g.restore()}
  // norte
  const nx=mod(rel())>180?w-22:22,ny=h-24;g.save();g.translate(nx,ny);g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.arc(0,0,17,0,7);g.fill();g.rotate(-st.north*Math.PI/180);g.fillStyle='#c2401c';g.beginPath();g.moveTo(0,-14);g.lineTo(5,-2);g.lineTo(-5,-2);g.fill();g.translate(0,6);g.rotate(st.north*Math.PI/180);g.fillStyle='#1d1513';g.fillText('N',0,0);g.restore()}
 // ================= Interface =================
 const press=(i,v)=>$(i).setAttribute('aria-pressed',!!v)
 function ui(){for(const k of['wind','north','spd','thr','thk'])$(k).value=st[k];if(document.activeElement!=$('wm'))$('wm').value=st.wm
  $('windo').textContent=dname(st.wind);$('northo').textContent=dname(st.north);$('spdo').textContent=nf(st.spd)+' m/s';$('thro').textContent=st.thr+'%';$('thko').textContent=st.thk+' px'
- press('hollow',st.hollow);press('v0',!st.view);press('v1',st.view);[0,1,2,3].forEach(i=>press('t'+i,tool==i));$('play').textContent=st.play?'Pausar':'Continuar';$('undo').disabled=!st.strokes.length
+ press('hollow',st.hollow);press('v0',!st.view);press('v1',st.view==1);press('v2',st.view==2);heatLabels();[0,1,2,3].forEach(i=>press('t'+i,tool==i));$('play').textContent=st.play?'Pausar':'Continuar';$('undo').disabled=!st.strokes.length
  $('cv').style.touchAction=tool?'none':'pan-y'
- $('bar').style.background=`linear-gradient(90deg,${(st.view?SR.map(s=>[1-s[0],...s.slice(1)]).reverse():SB).map(s=>`rgb(${s.slice(1)}) ${s[0]*100}%`)})`
- $('e0').textContent=st.view?'Ar antigo':'Parado';$('e1').textContent=st.view?'':'Brisa a partir do creme';$('e2').textContent=st.view?'Ar novo':'1 m/s ou mais';stats();paint()}
+ $('bar').style.background=`linear-gradient(90deg,${(st.view==2?ST:st.view?SR.map(s=>[1-s[0],...s.slice(1)]).reverse():SB).map(s=>`rgb(${s.slice(1)}) ${s[0]*100}%`)})`
+ $('e0').textContent=st.view==2?st.tout+' °C (fora)':st.view?'Ar antigo':'Parado';$('e1').textContent=st.view==2?'Amarelo: sol batendo':st.view?'':'Brisa a partir do creme';$('e2').textContent=st.view==2?st.tout+8+' °C ou mais':st.view?'Ar novo':'1 m/s ou mais';stats();paint()}
 let tm;const later=f=>{clearTimeout(tm);tm=setTimeout(f,250)}
 for(const k of['wind','north'])$(k).oninput=e=>{st[k]=+e.target.value;ui();later(windChanged)}
-$('spd').oninput=e=>{st.spd=+e.target.value;ui();showTest();showSug();save()}
+$('spd').oninput=e=>{st.spd=+e.target.value;$('cools').innerHTML='';heatNow();ui();showTest();showSug();save()}
 $('wm').oninput=e=>{const v=parseFloat(e.target.value);if(v>=3&&v<=80){st.wm=v;later(build)}}
 for(const k of['thr','thk'])$(k).oninput=e=>{st[k]=+e.target.value;ui();later(build)}
 $('hollow').onclick=()=>{st.hollow=!st.hollow;build()};$('auto').onclick=()=>{autoDetect();build()}
-$('v0').onclick=()=>{st.view=0;ui()};$('v1').onclick=()=>{st.view=1;sim?.fresh();ui()};$('play').onclick=()=>{st.play=!st.play;ui();save()}
+$('v0').onclick=()=>{st.view=0;ui()};$('v1').onclick=()=>{st.view=1;sim?.fresh();ui()};$('v2').onclick=()=>{st.view=2;heatNow();ui()};$('play').onclick=()=>{st.play=!st.play;ui();save()}
 ;[0,1,2,3].forEach(i=>$('t'+i).onclick=()=>{tool=i;ui();if(i)$('cv').scrollIntoView({block:'center'})})
 $('undo').onclick=()=>{st.strokes.pop();build()};$('test').onclick=test;$('sug').onclick=suggest;$('orig').onclick=()=>{apply(null);showSug(true)}
 function loadDemo(){Object.assign(st,{img:null,strokes:[],wm:12});setPic(demoPic(),true);const k=900/1000;st.names=DEMO.map(([x,y,t])=>[(80+x*70)*k,(70+y*70)*k,t]);build()}
@@ -400,12 +453,12 @@ $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  cv.onpointerup=()=>{if(mode==2&&preview){const[k,a,b,c,d]=preview,{cs,X0,Y0}=grid;preview=null;if(Math.hypot(a-c,b-d)>1.5){const q=[a*cs+X0,b*cs+Y0,c*cs+X0,d*cs+Y0];st.strokes.push(k==3?[3,Math.min(q[0],q[2]),Math.min(q[1],q[3]),Math.max(q[0],q[2]),Math.max(q[1],q[3])]:[k,...q]);build()}}mode=0};cv.onpointercancel=()=>{mode=0;preview=null}}
 // ================= Laço =================
 let tick=0
-function frame(){if(st.play&&sim&&!document.hidden&&!editing()){const t0=performance.now();let n=0;do{sim.step();n++;if(!warm&&sim.t<WARM&&sim.t%150==0)sim.mean();if(!warm&&sim.t>=WARM){warm=true;sim.mean();if(st.view)sim.fresh()}}while(n<(warm?2:6)&&performance.now()-t0<(warm?9:24))
+function frame(){if(st.play&&sim&&!document.hidden&&!editing()){const t0=performance.now();let n=0;do{sim.step();n++;if(!warm&&sim.t<WARM&&sim.t%150==0)sim.mean();if(!warm&&sim.t>=WARM){warm=true;sim.mean();if(st.view==1)sim.fresh();heatNow()}}while(n<(warm?2:6)&&performance.now()-t0<(warm?9:24))
   const{W,H}=grid;for(let m=0;m<NP;m++){let x=PT[2*m],y=PT[2*m+1];x+=sim.at(sim.u,x,y-.5)*n;y+=sim.at(sim.v,x-.5,y)*n;PT[2*m]=x;PT[2*m+1]=y;if((life[m]-=n)<0||x<1||y<1||x>W-1||y>H-1||sim.s[(y|0)*W+(x|0)])spawn(m)}
-  paint();if(tick++%15==0)stats()}
+  paint();if(tick++%15==0)stats();if(tick%75==0||(warm&&sim.k>200&&!TFs)){TFs=warm&&sim.k>200;heatNow()}}
  requestAnimationFrame(frame)}
-function open(first){let old;try{old=JSON.parse(localStorage.getItem(KEYS[mode]))}catch{}const w=[st.wind,st.north,st.spd]
- stopTest();clearSug();sim=null;grid=null;rooms=[];tool=0;st=FRESH();if(!old&&!first)[st.wind,st.north,st.spd]=w
+function open(first){let old;try{old=JSON.parse(localStorage.getItem(KEYS[mode]))}catch{}const was=st
+ stopTest();clearSug();sim=null;grid=null;rooms=[];tool=0;st=FRESH();if(!old&&!first)for(const k of['wind','north','spd','tout','hr','mon','lat','sky','col','roof','eave'])st[k]=was[k]
  if(old)Object.assign(st,old,{view:0});else if(matchMedia('(prefers-reduced-motion:reduce)').matches)st.play=false
  if(mode=='des'&&!st.img)st.vw='edit';show();const id=mode
  if(st.img){const im=new Image();im.onload=()=>{if(id==mode){setPic(im,false);build()}};im.onerror=()=>{if(id!=mode)return;if(mode=='imp')loadDemo();else{st.vw='edit';show()}};im.src=st.img}
